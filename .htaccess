@@ -15,6 +15,11 @@ RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^ag-solutions/[A-Za-z0-9_-]+$ ag-solutions/index.html [L]
 
+# /elenor/peter -> elenor/index.html (Elenor team cards)
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^elenor/[A-Za-z0-9_-]+$ elenor/index.html [L]
+
 # /malak -> index.html (people.js picks the person from the URL)
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d

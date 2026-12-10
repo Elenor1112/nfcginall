@@ -2,6 +2,7 @@
   "trailingSlash": false,
   "rewrites": [
     { "source": "/ag-solutions/:slug", "destination": "/ag-solutions/index.html" },
+    { "source": "/elenor/:slug", "destination": "/elenor/index.html" },
     { "source": "/:slug", "destination": "/index.html" }
   ]
 }

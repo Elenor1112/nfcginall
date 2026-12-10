@@ -1,0 +1,64 @@
+/* ════════════════════════════════════════════════════════════════
+   ELENOR TEAM CARDS — one entry per person.
+   The key is the end of their URL:  your-site/elenor/peter
+   Leave a field as "" (or leave it out) to hide that row / icon.
+   No avatar? The card shows the person's initials instead.
+   ════════════════════════════════════════════════════════════════ */
+window.DEFAULT_PERSON = "ahmed";   // shown at the bare /elenor URL
+
+window.PEOPLE = {
+  peter: {
+    name: "Peter Kamil",
+    title: "Business Developer",
+    avatar: "assets/peter-kamil.webp",         // square image
+    phone: "+201018189420",                    // used for the call link
+    phoneLabel: "+20 101 818 9420",            // shown on the card
+    whatsapp: "+201018189420",                 // WhatsApp chat icon (number with country code)
+    website: "https://elenor-marketing.com/",
+    websiteLabel: "elenor-marketing.com",
+  },
+
+  yehia: {
+    name: "Yehia Rabie",
+    title: "Business Developer",
+    avatar: "",                                // no photo yet: initials are shown
+    phone: "+201005670600",
+    phoneLabel: "+20 100 567 0600",
+    whatsapp: "+201005670600",
+    website: "https://elenor-marketing.com/",
+    websiteLabel: "elenor-marketing.com",
+  },
+
+  demiana: {
+    name: "Demiana Fayez",
+    title: "Account Manager",
+    avatar: "assets/demiana-fayez.webp",
+    phone: "+201201137373",
+    phoneLabel: "+20 120 113 7373",
+    whatsapp: "+201201137373",
+    website: "https://elenor-marketing.com/",
+    websiteLabel: "elenor-marketing.com",
+  },
+
+  fahd: {
+    name: "Fahd Mohamed",
+    title: "AI/Software LLM Engineer",
+    avatar: "assets/fahd-mohamed.webp",
+    phone: "+201011567474",
+    phoneLabel: "+20 101 156 7474",
+    whatsapp: "+201011567474",
+    website: "https://elenor-marketing.com/",
+    websiteLabel: "elenor-marketing.com",
+  },
+
+  ahmed: {
+    name: "Ahmed Abdelhamid",
+    title: "Executive Manager",
+    avatar: "assets/ahmed-abdelhamid.webp",
+    phone: "+201068683979",
+    phoneLabel: "+20 106 868 3979",
+    whatsapp: "+201068683979",
+    website: "https://elenor-marketing.com/",
+    websiteLabel: "elenor-marketing.com",
+  },
+};
