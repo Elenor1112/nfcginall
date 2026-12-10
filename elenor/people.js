@@ -3,6 +3,7 @@
    The key is the end of their URL:  your-site/elenor/peter
    Leave a field as "" (or leave it out) to hide that row / icon.
    No avatar? The card shows the person's initials instead.
+   email adds an email row; whatsappRow: true moves WhatsApp into the rows.
    ════════════════════════════════════════════════════════════════ */
 window.DEFAULT_PERSON = "ahmed";   // shown at the bare /elenor URL
 
@@ -58,6 +59,8 @@ window.PEOPLE = {
     phone: "+201068683979",
     phoneLabel: "+20 106 868 3979",
     whatsapp: "+201068683979",
+    whatsappRow: true,                         // WhatsApp as a row (icon left, number right), not the round icon
+    email: "A.Abdelhamid@elenor-marketing.com",
     website: "https://elenor-marketing.com/",
     websiteLabel: "elenor-marketing.com",
   },
