@@ -3,6 +3,9 @@
   "rewrites": [
     { "source": "/ag-solutions/:slug", "destination": "/ag-solutions/index.html" },
     { "source": "/elenor/:slug", "destination": "/elenor/index.html" },
+    { "source": "/axa/:slug", "destination": "/axa/index.html" },
+    { "source": "/AXA/:slug", "destination": "/axa/index.html" },
+    { "source": "/AXA", "destination": "/axa/index.html" },
     { "source": "/:slug", "destination": "/index.html" }
   ]
 }

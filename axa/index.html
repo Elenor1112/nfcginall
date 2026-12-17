@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>
+/* Served at /AXA/hasnaa (any letter case) but also at /axa and /axa/: pin relative
+   links to the real folder so people.js and the assets always load from here. */
+if (location.protocol !== "file:") document.write('<base href="/axa/">');
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>AXA</title>
+<meta name="description" content="AXA digital business card.">
+<link rel="icon" type="image/svg+xml" href="assets/axa-logo.svg">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<script src="people.js"></script>
+<script>
+/* Pick the person from the URL: /AXA/hasnaa  (or ?p=hasnaa when previewing locally).
+   Done here, before the body is drawn, so another person's details never flash. */
+const SLUG = (new URLSearchParams(location.search).get("p")
+  || location.pathname.split("/").filter(Boolean).pop() || "").toLowerCase();
+const CONFIG = PEOPLE[SLUG] || PEOPLE[DEFAULT_PERSON];
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #00008f;
+    --navy-deep: #00006d;
+    --red: #ff1721;
+    --paper: #ffffff;
+    --mist: #e7ebf6;            /* the faded AXA letters on white */
+    --ink: #00008f;
+    --on-navy: #ffffff;
+    --on-navy-soft: rgba(255, 255, 255, .66);
+    --rule: rgba(255, 255, 255, .16);
+    --col: 440px;
+    --ease: cubic-bezier(.22, 1, .36, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: var(--paper); -webkit-text-size-adjust: 100%; }
+  body {
+    min-height: 100svh;
+    color: var(--ink);
+    font-family: "Source Sans 3", system-ui, sans-serif;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  a { color: inherit; text-decoration: none; }
+
+  .card {
+    position: relative;
+    width: 100%; max-width: var(--col);
+    margin: 0 auto;
+    min-height: 100svh;
+    display: flex; flex-direction: column;
+    background: var(--paper);
+    overflow: clip;
+    visibility: hidden;         /* shown once the person's details are filled in */
+  }
+  .ready .card { visibility: visible; }
+
+  /* ── Front: white, like the face of the card ───────────────── */
+  .front {
+    position: relative; isolation: isolate;
+    padding: max(22px, env(safe-area-inset-top)) 26px 34px;
+    min-height: clamp(330px, 50svh, 440px);
+    display: flex; flex-direction: column;
+  }
+  .topbar { display: flex; align-items: flex-start; justify-content: space-between; }
+  .logo { display: block; width: 64px; height: 64px; }
+  .logo .slash { stroke-dasharray: 100; stroke-dashoffset: 0; }
+
+  .nfc { display: flex; align-items: center; gap: 5px; margin-top: 4px; color: var(--navy); }
+  .nfc b { font: 600 15px/1 "Source Sans 3", sans-serif; letter-spacing: .04em; }
+  .nfc svg { width: 20px; height: 20px; overflow: visible; }
+  .nfc path { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+
+  .wm {                         /* the big faded AXA letters */
+    position: absolute; z-index: -1; pointer-events: none;
+    color: var(--mist);
+  }
+  .front .wm { right: -24%; bottom: 46px; width: 96%; }
+
+  .who { margin-top: auto; padding-top: 40px; }
+  .name {
+    font-family: "Source Serif 4", Georgia, serif; font-weight: 700;
+    font-size: clamp(38px, 11.6vw, 50px); line-height: 1.02; letter-spacing: -.02em;
+    color: var(--navy);
+    text-wrap: balance;
+  }
+  .name .line { display: inline-block; vertical-align: top; overflow: hidden; padding-bottom: .1em; margin-bottom: -.1em; }
+  .name .line > span { display: inline-block; }
+  .title {
+    margin-top: 12px;
+    font-size: clamp(13.5px, 3.8vw, 15px); font-weight: 500;
+    letter-spacing: .2em; text-transform: uppercase; line-height: 1.45;
+    color: var(--navy);
+  }
+
+  /* ── Band: navy, like the bottom of the card ───────────────── */
+  .band {
+    position: relative; isolation: isolate;
+    flex: 1;
+    background: var(--navy);
+    color: var(--on-navy);
+    padding: 10px 24px 34px;
+    overflow: clip;
+  }
+  .band .wm { color: rgba(255, 255, 255, .07); left: -14%; bottom: 74px; width: 128%; }
+
+  .contacts { list-style: none; }
+  .contacts li + li { border-top: 1px solid var(--rule); }
+  .contacts a {
+    display: flex; align-items: center; gap: 16px;
+    min-height: 76px; padding: 14px 2px;
+    border-radius: 12px;
+    transition: background-color .25s ease;
+  }
+  .contacts a:active { background: rgba(255, 255, 255, .06); }
+  .icon {
+    flex: none; display: grid; place-items: center;
+    width: 46px; height: 46px; border-radius: 50%;
+    background: rgba(255, 255, 255, .1);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2);
+    transition: background-color .25s ease, transform .25s var(--ease);
+  }
+  .icon svg { width: 21px; height: 21px; }
+  .icon .glyph { font: 700 18px/1 "Source Sans 3", sans-serif; margin-top: -1px; }
+  .contacts a:active .icon { transform: scale(.94); }
+  .text { flex: 1; min-width: 0; }
+  .label {
+    display: block;
+    font-size: 11.5px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase;
+    color: var(--on-navy-soft);
+  }
+  .value { display: block; margin-top: 3px; font-size: clamp(16px, 4.6vw, 18px); font-weight: 400; line-height: 1.32; letter-spacing: .01em; overflow-wrap: anywhere; }
+  .value.email .domain, .value.phone { white-space: nowrap; }
+  .arrow { flex: none; width: 20px; height: 20px; color: var(--on-navy-soft); transition: transform .25s var(--ease), color .25s ease; }
+  @media (hover: hover) {
+    .contacts a:hover .icon { background: rgba(255, 255, 255, .16); }
+    .contacts a:hover .arrow { transform: translate(2px, -2px); color: #fff; }
+  }
+
+  .save {
+    position: relative; overflow: hidden;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    width: 100%; height: 58px; margin-top: 26px;
+    border: 0; border-radius: 29px;
+    background: #fff; color: var(--navy);
+    font: 600 17px/1 "Source Sans 3", system-ui, sans-serif; letter-spacing: .03em;
+    box-shadow: 0 10px 26px rgba(0, 0, 60, .35);
+    cursor: pointer;
+    transition: transform .2s var(--ease), box-shadow .2s ease;
+  }
+  .save svg { width: 22px; height: 22px; flex: none; }
+  .save::after {               /* light sweep */
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(105deg, transparent 35%, rgba(0, 0, 143, .09) 50%, transparent 65%);
+    translate: -110% 0;
+  }
+  .save:active { transform: scale(.97); }
+  @media (hover: hover) { .save:hover { box-shadow: 0 14px 32px rgba(0, 0, 60, .45); } }
+  .saved-note {
+    height: 20px; margin-top: 10px; text-align: center;
+    font-size: 13.5px; color: var(--on-navy-soft);
+    opacity: 0; transition: opacity .3s ease;
+  }
+  .saved-note.show { opacity: 1; }
+
+  /* ── Foot: red rule + white strip + logo, like the back of the card ── */
+  .foot {
+    position: relative;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 24px max(18px, env(safe-area-inset-bottom));
+    border-top: 3px solid var(--red);
+    background: var(--paper);
+  }
+  .foot small { font-size: 12.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--navy); opacity: .7; }
+  .foot .logo { width: 50px; height: 50px; }
+
+  /* ── Short and larger screens ─────────────────────────────── */
+  @media (max-height: 500px) {   /* phones in landscape */
+    .front { min-height: 0; }
+    .who { padding-top: 26px; }
+  }
+  @media (min-width: 600px) and (min-height: 560px) {
+    html { background: #ebe6de; }
+    body {
+      display: grid; place-items: center; padding: 48px 20px;
+      background:
+        radial-gradient(70% 60% at 20% 15%, rgba(255, 255, 255, .7), transparent 70%),
+        radial-gradient(60% 60% at 90% 90%, rgba(0, 0, 143, .08), transparent 70%),
+        #ebe6de;
+    }
+    .card {
+      min-height: 0; border-radius: 26px;
+      box-shadow: 0 40px 80px -30px rgba(0, 0, 60, .45), 0 12px 30px -12px rgba(0, 0, 0, .18);
+    }
+    .front { min-height: 400px; }
+    .foot { padding-bottom: 18px; }
+  }
+
+  /* ── Motion ─────────────────────────────────────────────── */
+  @media (prefers-reduced-motion: no-preference) {
+    .ready .front .logo { animation: pop .9s var(--ease) both; }
+    .ready .front .logo .slash { animation: draw 1.1s .35s var(--ease) both; }
+    .ready .nfc { animation: fade .8s .5s ease both; }
+    .nfc .w1 { animation: wave 2.4s 1.2s ease-in-out infinite; }
+    .nfc .w2 { animation: wave 2.4s 1.4s ease-in-out infinite; }
+    .nfc .w3 { animation: wave 2.4s 1.6s ease-in-out infinite; }
+    .ready .front .wm { animation: drift 1.6s .1s var(--ease) both; }
+    .ready .name .line > span { animation: rise 1s var(--ease) both; animation-delay: calc(.25s + var(--i, 0) * .1s); }
+    .ready .title { animation: track 1.2s .55s var(--ease) both; }
+    .ready .band .wm { animation: fade 2s .6s ease both; }
+    .ready .contacts li { animation: up .8s var(--ease) both; animation-delay: calc(.7s + var(--i, 0) * .08s); }
+    .ready .save { animation: up .8s var(--ease) both; animation-delay: calc(.7s + var(--n, 3) * .08s); }
+    .ready .save::after { animation: sweep 6s 2.2s ease-in-out infinite; }
+    .ready .foot .logo .slash { animation: draw 1.1s 1.1s var(--ease) both; }
+
+    /* Scrolling slides the faded letters, like light moving across the card */
+    @supports (animation-timeline: scroll()) {
+      .ready .front .wm {
+        animation: drift 1.6s .1s var(--ease) both, slide linear both;
+        animation-timeline: auto, scroll(root);
+        animation-range: normal, 0 400px;
+      }
+    }
+  }
+  @keyframes pop { from { opacity: 0; transform: scale(.86); } }
+  @keyframes draw { from { stroke-dashoffset: 100; } }
+  @keyframes fade { from { opacity: 0; } }
+  @keyframes wave { 0%, 60%, 100% { opacity: 1; } 30% { opacity: .2; } }
+  @keyframes drift { from { opacity: 0; transform: translateX(14%); } }
+  @keyframes slide { to { translate: -12% 0; } }
+  @keyframes rise { from { transform: translateY(105%); } }
+  @keyframes track { from { opacity: 0; letter-spacing: .42em; } }
+  @keyframes up { from { opacity: 0; transform: translateY(16px); } }
+  @keyframes sweep { 0% { translate: -110% 0; } 22%, 100% { translate: 110% 0; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <clipPath id="axa-base"><rect x="0" y="46" width="100" height="34"/></clipPath>
+    <!-- The AXA letters: white on the logo, a faded tint as the watermark -->
+    <g id="axa-letters">
+      <path d="M9 80h3.6l13.4-32h-3.6z"/><path d="M22.4 48h7l11 32h-7.6z"/><path d="M13.2 70h16.4l1 3H11.9z"/>
+      <path d="M35.8 48h7.2L56 80h-7.3z"/>
+      <path d="M56 80h3.6l14-32H70z"/><path d="M70 48h7l13 32h-7.6z"/><path d="M60.3 70h18.5l1.1 3H59z"/>
+    </g>
+    <symbol id="axa-logo" viewBox="0 0 100 100">
+      <rect width="100" height="100" fill="#00008f"/>
+      <g fill="#fff" clip-path="url(#axa-base)">
+        <use href="#axa-letters"/>
+        <path d="M37.6 83.6 48 69.3" stroke="#fff" stroke-width="3.2"/>
+      </g>
+    </symbol>
+    <g id="axa-word">
+      <use href="#axa-letters"/>
+      <path d="M38.4 80h3.7l23.3-32h-3.7z"/>
+    </g>
+  </defs>
+</svg>
+
+<main class="card">
+  <section class="front">
+    <svg class="wm" viewBox="8 47 83 34" aria-hidden="true"><use href="#axa-word" fill="currentColor"/></svg>
+    <div class="topbar">
+      <svg class="logo" viewBox="0 0 100 100" role="img" aria-label="AXA">
+        <use href="#axa-logo"/>
+        <path class="slash" d="M48 69.3 99 -.8" stroke="#ff1721" stroke-width="3.2" pathLength="100"/>
+      </svg>
+      <span class="nfc" aria-hidden="true"><b>NFC</b>
+        <svg viewBox="0 0 20 20"><path class="w1" d="M4 7.2a4 4 0 0 1 0 5.6"/><path class="w2" d="M7.6 4.6a7.6 7.6 0 0 1 0 10.8"/><path class="w3" d="M11.2 2a11.2 11.2 0 0 1 0 16"/></svg>
+      </span>
+    </div>
+    <div class="who">
+      <h1 class="name" data-field="name"></h1>
+      <p class="title" data-field="title"></p>
+    </div>
+  </section>
+
+  <section class="band">
+    <svg class="wm" viewBox="8 47 83 34" aria-hidden="true"><use href="#axa-word" fill="currentColor"/></svg>
+    <ul class="contacts">
+      <li><a data-link="phone" href="#">
+        <span class="icon"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.2 15.2 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg></span>
+        <span class="text"><span class="label">Mobile</span><span class="value phone" data-field="phoneLabel"></span></span>
+        <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M9 6h9v9"/></svg>
+      </a></li>
+      <li><a data-link="whatsapp" href="#" target="_blank" rel="noopener">
+        <span class="icon"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2a9.9 9.9 0 0 0-8.5 14.98L2 22l5.17-1.5A9.9 9.9 0 1 0 12.04 2zm0 18.1a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.07.89.9-3-.2-.31a8.2 8.2 0 1 1 6.85 3.75zm4.5-6.14c-.25-.12-1.47-.72-1.7-.8-.23-.09-.39-.13-.56.12-.16.25-.64.8-.78.97-.15.16-.29.18-.54.06a6.7 6.7 0 0 1-3.34-2.92c-.25-.43.25-.4.72-1.34.08-.16.04-.3-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.4-.41-.56-.42h-.47a.9.9 0 0 0-.66.31 2.77 2.77 0 0 0-.86 2.06 4.8 4.8 0 0 0 1 2.55c.12.16 1.73 2.64 4.2 3.7 1.56.68 2.17.73 2.95.62.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.08.15-1.18-.06-.11-.23-.17-.48-.29z"/></svg></span>
+        <span class="text"><span class="label">WhatsApp</span><span class="value phone" data-field="whatsappLabel"></span></span>
+        <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M9 6h9v9"/></svg>
+      </a></li>
+      <li><a data-link="email" href="#">
+        <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.8 6.5 8.2 6.3 8.2-6.3"/></svg></span>
+        <span class="text"><span class="label">Email</span><span class="value email" data-field="email"></span></span>
+        <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M9 6h9v9"/></svg>
+      </a></li>
+      <li><a data-link="address" href="#" target="_blank" rel="noopener">
+        <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.6"/></svg></span>
+        <span class="text"><span class="label">Office</span><span class="value" data-field="address"></span></span>
+        <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M9 6h9v9"/></svg>
+      </a></li>
+      <li><a data-link="linkedin" href="#" target="_blank" rel="noopener">
+        <span class="icon"><span class="glyph">in</span></span>
+        <span class="text"><span class="label">LinkedIn</span><span class="value" data-field="linkedinLabel"></span></span>
+        <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M9 6h9v9"/></svg>
+      </a></li>
+      <li><a data-link="website" href="#" target="_blank" rel="noopener">
+        <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg></span>
+        <span class="text"><span class="label">Website</span><span class="value" data-field="websiteLabel"></span></span>
+        <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M9 6h9v9"/></svg>
+      </a></li>
+    </ul>
+
+    <button class="save" type="button" id="save-contact">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></svg>
+      Save Contact
+    </button>
+    <p class="saved-note" role="status"></p>
+  </section>
+
+  <footer class="foot">
+    <small data-field="org"></small>
+    <svg class="logo" viewBox="0 0 100 100" role="img" aria-label="AXA">
+      <use href="#axa-logo"/>
+      <path class="slash" d="M48 69.3 99 -.8" stroke="#ff1721" stroke-width="3.2" pathLength="100"/>
+    </svg>
+  </footer>
+</main>
+
+<script>
+(() => {
+  const C = { ...CONFIG };
+  C.org = C.org || "AXA";
+  C.whatsappLabel = C.whatsappLabel || (C.whatsapp && C.whatsapp === C.phone ? C.phoneLabel : C.whatsapp);
+  C.linkedinLabel = C.linkedinLabel || (C.linkedin || "").replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
+  C.websiteLabel = C.websiteLabel || (C.website || "").replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
+
+  document.querySelectorAll("[data-field]").forEach((el) => {
+    const key = el.dataset.field, v = C[key];
+    if (!v) { el.remove(); return; }
+    if (key === "name") {
+      // Each word rises into view from below; words still wrap like normal text
+      el.setAttribute("aria-label", v);
+      v.trim().split(/\s+/).forEach((word, i) => {
+        if (i) el.append(" ");
+        const line = Object.assign(document.createElement("span"), { className: "line" });
+        line.setAttribute("aria-hidden", "true");
+        line.append(Object.assign(document.createElement("span"), { textContent: word }));
+        line.style.setProperty("--i", i);
+        el.append(line);
+      });
+      return;
+    }
+    el.textContent = v;
+    if (key === "email" && v.includes("@")) {          // a long email breaks only before the "@"
+      const at = v.indexOf("@");
+      el.textContent = v.slice(0, at);
+      el.append(document.createElement("wbr"),
+        Object.assign(document.createElement("span"), { className: "domain", textContent: v.slice(at) }));
+    }
+  });
+
+  document.querySelectorAll("[data-link]").forEach((el) => {
+    const key = el.dataset.link, v = C[key];
+    if (!v) { (el.closest("li") || el).remove(); return; }
+    el.href = key === "phone" ? `tel:${v.replace(/[^\d+]/g, "")}`
+      : key === "whatsapp" ? `https://wa.me/${v.replace(/\D/g, "")}`
+      : key === "email" ? `mailto:${v}`
+      : key === "address" ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(v)}`
+      : v;
+  });
+  const rows = document.querySelectorAll(".contacts li");
+  rows.forEach((li, i) => li.style.setProperty("--i", i));
+  document.querySelector(".save").style.setProperty("--n", rows.length);
+
+  if (C.name) document.title = `${C.name} · ${C.org}`;
+  document.querySelector('meta[name="description"]').content =
+    `${C.name || ""}${C.title ? ", " + C.title : ""} at ${C.org}.`;
+  document.documentElement.classList.add("ready");
+
+  /* Save contact: a vCard 3.0 file (the version both iOS and Android read fully). */
+  const esc = (s) => String(s).replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/([,;])/g, "\\$1");
+  const fold = (line) => line.length <= 75 ? line : line.match(/.{1,74}/g).join("\r\n ");
+  function vcard() {
+    const parts = (C.name || "").trim().split(/\s+/);
+    const last = parts.length > 1 ? parts.pop() : "";
+    const lines = [
+      "BEGIN:VCARD", "VERSION:3.0",
+      `N:${esc(last)};${esc(parts.join(" "))};;;`,
+      `FN:${esc(C.name || "")}`,
+      `ORG:${esc(C.org)}`,
+    ];
+    if (C.title) lines.push(`TITLE:${esc(C.title)}`);
+    if (C.phone) lines.push(`TEL;TYPE=CELL,VOICE:${C.phone.replace(/[^\d+]/g, "")}`);
+    if (C.whatsapp && C.whatsapp.replace(/\D/g, "") !== (C.phone || "").replace(/\D/g, ""))
+      lines.push(`item9.TEL:${C.whatsapp.replace(/[^\d+]/g, "")}`, "item9.X-ABLabel:WhatsApp");
+    if (C.email) lines.push(`EMAIL;TYPE=INTERNET,WORK:${C.email}`);
+    if (C.address) lines.push(`ADR;TYPE=WORK:;;${esc(C.address)};;;;`);
+    if (C.website) lines.push(`URL;TYPE=WORK:${C.website}`);
+    if (C.linkedin) lines.push(`item1.URL:${C.linkedin}`, "item1.X-ABLabel:LinkedIn");
+    lines.push("END:VCARD");
+    return lines.map(fold).join("\r\n") + "\r\n";
+  }
+  document.getElementById("save-contact").addEventListener("click", () => {
+    const file = `${(C.name || "contact").replace(/[^\w-]+/g, "_")}.vcf`;
+    const url = URL.createObjectURL(new Blob([vcard()], { type: "text/vcard;charset=utf-8" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: file });
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    const note = document.querySelector(".saved-note");
+    note.textContent = "Open the downloaded file to add it to your contacts.";
+    note.classList.add("show");
+  });
+})();
+</script>
+</body>
+</html>

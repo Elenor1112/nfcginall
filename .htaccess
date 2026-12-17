@@ -20,6 +20,11 @@ RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^elenor/[A-Za-z0-9_-]+$ elenor/index.html [L]
 
+# /AXA/hasnaa -> axa/index.html (AXA cards; any letter case, so /AXA and /axa both work)
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^axa(/[A-Za-z0-9_-]+)?$ axa/index.html [NC,L]
+
 # /malak -> index.html (people.js picks the person from the URL)
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
