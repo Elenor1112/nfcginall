@@ -8,7 +8,7 @@
 if (location.protocol !== "file:") document.write('<base href="/axa/">');
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#00003d">
+<meta name="theme-color" content="#00008f">
 <title>AXA</title>
 <meta name="description" content="AXA digital business card.">
 <link rel="icon" type="image/svg+xml" href="assets/axa-logo.svg">
@@ -20,358 +20,471 @@ if (location.protocol !== "file:") document.write('<base href="/axa/">');
 const SLUG = (new URLSearchParams(location.search).get("p")
   || location.pathname.split("/").filter(Boolean).pop() || "").toLowerCase();
 const CONFIG = PEOPLE[SLUG] || PEOPLE[DEFAULT_PERSON];
-if (CONFIG.avatar) document.head.appendChild(Object.assign(document.createElement("link"), { rel: "preload", as: "image", href: CONFIG.avatar }));
+/* The logo intro plays once per visit; reduced motion skips it */
+const PLAY_INTRO = !matchMedia("(prefers-reduced-motion: reduce)").matches && !sessionStorage.getItem("axa-intro");
+document.documentElement.classList.add(PLAY_INTRO ? "intro-on" : "intro-off");
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@300;400;600;700&family=Source+Serif+4:opsz,wght@8..60,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,700&display=swap" rel="stylesheet">
 <style>
-  /* The Elenor card concept, rebuilt from AXA's own brand: AXA Blue #00008f,
-     AXA Red #ff1721, the "Switch" (the red diagonal of the logo), square shapes,
-     Publico-style serif headlines and Source Sans text. */
+  /* The page is built like the AXA logo: a blue field, the red slash coming down
+     from the top-right corner, white letters at the bottom-left. */
   :root {
-    --bg: #00003d;
-    --ink: #ffffff;
-    --muted: #b9bfe6;
-    --tint: #9aa6ff;                     /* light AXA blue for icons and borders */
     --axa-blue: #00008f;
+    --axa-blue-deep: #00006b;
     --red: #ff1721;
-    --line: rgba(170, 180, 255, .18);
-    --col: 430px;
-    --angle: -54deg;                     /* the angle of the Switch in the AXA logo */
+    --ink: #1c1c3a;
+    --grey: #6b6f8a;
+    --mist: #f3f4fa;
+    --rule: #e4e6f0;
     --ease: cubic-bezier(.22, 1, .36, 1);
+    --t0: 1.55s;                         /* when the page animates in (after the intro) */
+    --col: 480px;
   }
+  .intro-off { --t0: .05s; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html { background: var(--bg); -webkit-text-size-adjust: 100%; }
+  html { background: var(--axa-blue); -webkit-text-size-adjust: 100%; }
   body {
     min-height: 100svh;
-    background:
-      radial-gradient(70% 45% at 50% 0%, rgba(0, 0, 143, .9), transparent 75%),
-      radial-gradient(60% 40% at 100% 70%, rgba(0, 0, 143, .45), transparent 70%),
-      var(--bg);
+    font: 400 16px/1.45 "Source Sans 3", "Source Sans Pro", system-ui, sans-serif;
     color: var(--ink);
-    font-family: "Source Sans 3", "Source Sans Pro", system-ui, sans-serif;
+    background: #fff;
     overflow-x: clip;
     -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
   }
   a { color: inherit; text-decoration: none; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  svg { display: block; }
 
-  #beams { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+  .app { position: relative; max-width: var(--col); margin: 0 auto; min-height: 100svh; background: var(--axa-blue); visibility: hidden; }
+  .ready .app { visibility: visible; }
 
-  .card {
-    position: relative; z-index: 1;
-    width: 100%; max-width: var(--col);
-    margin: 0 auto;
-    min-height: 100svh;
-    display: flex; flex-direction: column; align-items: center;
-    padding-top: max(52px, env(safe-area-inset-top));
-    visibility: hidden;         /* shown once the person's details are filled in */
+  /* ── Intro: the logo builds itself, then its blue square becomes the page ── */
+  .intro {
+    position: fixed; inset: 0; z-index: 100;
+    display: grid; place-items: center;
+    background: #fff; pointer-events: none;
   }
-  .ready .card { visibility: visible; }
+  .intro-off .intro { display: none; }
+  .intro svg { width: 128px; height: 128px; overflow: visible; }
+  .intro .sq { transform-box: fill-box; transform-origin: 0 100%; }
+  .intro .letters { transform-box: fill-box; transform-origin: 50% 100%; }
+  .intro .cut { transform-box: fill-box; transform-origin: 100% 0; }
+  .intro-on .intro { animation: intro-out .4s 1.55s ease forwards; }
+  .intro-on .intro svg { animation: dive .6s 1s cubic-bezier(.7, 0, .84, 0) forwards; }
+  .intro-on .intro .sq { animation: grow-sq .55s .1s var(--ease) backwards; }
+  .intro-on .intro .letters { animation: letters .5s .4s var(--ease) backwards; }
+  .intro-on .intro .cut { animation: cut .45s .65s var(--ease) backwards; }
+  @keyframes grow-sq { from { transform: scale(0); } }
+  @keyframes letters { from { opacity: 0; transform: translateY(10%) scaleY(.6); } }
+  @keyframes cut { from { transform: scale(0); } }
+  @keyframes dive { to { transform: scale(26); } }          /* zoom into the blue */
+  @keyframes intro-out { to { opacity: 0; visibility: hidden; } }
 
-  .eyebrow {
-    display: flex; align-items: center; gap: 14px;
-    font-size: 12.5px; font-weight: 600; letter-spacing: .42em; text-indent: .42em;
-    color: #dfe2fb; text-transform: uppercase;
+  /* ── Hero: the blue square of the logo ───────────────────── */
+  .hero {
+    position: relative; isolation: isolate; overflow: hidden;
+    min-height: max(430px, 60svh);
+    display: flex; flex-direction: column;
+    padding: max(18px, env(safe-area-inset-top)) 22px 62px;
+    background: radial-gradient(120% 80% at 0% 100%, #0d0da6, var(--axa-blue) 55%, var(--axa-blue-deep));
+    color: #fff;
   }
-  .eyebrow::before, .eyebrow::after {     /* two mini switches */
-    content: ""; width: 16px; height: 2px; background: var(--red); rotate: var(--angle);
+  .hero .wm {                     /* the logo's letters, huge and faint */
+    position: absolute; z-index: -2; right: -38%; bottom: -12%; width: 150%;
+    color: rgba(255, 255, 255, .06);
+    transition: transform .4s var(--ease);
   }
+  .hero .slash { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; }
+  .topbar .logo { width: 46px; height: 46px; outline: 2px solid #fff; outline-offset: 0; }
 
-  /* ── Hero: the logo/photo square, the Switch slicing behind it, NFC ripples ── */
-  .hero { position: relative; width: 100%; height: 236px; margin-top: 14px; display: grid; place-items: center; overflow-x: clip; }
-  .hero .wm {                     /* giant faded AXA letters */
-    position: absolute; left: 50%; top: 50%; width: 118%; translate: -50% -46%;
-    color: rgba(255, 255, 255, .045); pointer-events: none;
-  }
-  .switch {
-    position: absolute; left: 50%; top: 50%; width: 560px; height: 3px;
-    translate: -50% -50%; rotate: var(--angle);
-    background: var(--red);
-    box-shadow: 0 0 12px rgba(255, 23, 33, .55);
-    /* fades out before it reaches the name below, runs on to the top of the page above */
-    -webkit-mask-image: linear-gradient(90deg, transparent 24%, #000 38%, #000 82%, transparent);
-            mask-image: linear-gradient(90deg, transparent 24%, #000 38%, #000 82%, transparent);
-  }
-  .switch .spark {                /* light running up the Switch */
-    position: absolute; top: 50%; left: 0; width: 90px; height: 5px; translate: -50% -50%;
-    background: linear-gradient(90deg, transparent, #fff 50%, transparent);
-    border-radius: 3px; opacity: 0;
-    filter: drop-shadow(0 0 6px #fff);
-  }
-  .avatar {
-    position: relative;
-    width: 152px; height: 152px;
-    border-radius: 6px;
-    border: 2px solid rgba(255, 255, 255, .9);
-    box-shadow: 0 0 0 6px rgba(0, 0, 61, .9), 0 0 32px rgba(154, 166, 255, .45), 0 18px 40px rgba(0, 0, 20, .55);
-    overflow: hidden; background: var(--axa-blue);
-  }
-  .avatar img, .avatar .mark { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .ripple {                       /* NFC "tap" ripples, square like the logo */
-    position: absolute; left: 50%; top: 50%; width: 152px; height: 152px; translate: -50% -50%;
-    border: 1.5px solid var(--tint); border-radius: 8px; opacity: 0; pointer-events: none;
-  }
-
-  /* ── Identity ─────────────────────────────────── */
+  .who { margin-top: auto; }
   .name {
-    margin-top: 10px;
     font-family: "Publico Headline", "Source Serif 4", Georgia, serif;
-    font-size: clamp(40px, 12.5vw, 54px); font-weight: 700;
-    letter-spacing: -.02em; line-height: 1.05;
-    text-shadow: 0 2px 24px rgba(0, 0, 0, .35);
-    white-space: nowrap; text-align: center;
-    max-width: calc(100% - 32px);
+    font-weight: 700; font-size: clamp(56px, 18.5vw, 86px); line-height: .98; letter-spacing: -.025em;
   }
+  .name .ln { display: block; overflow: hidden; padding-bottom: .06em; margin-bottom: -.06em; }
+  .name .ln > span { display: inline-block; white-space: nowrap; }
   .title {
-    margin-top: 10px;
-    font-size: clamp(14px, 4vw, 16px); font-weight: 600; letter-spacing: .24em; text-indent: .24em;
-    text-transform: uppercase; color: var(--muted); text-align: center;
+    display: flex; align-items: center; gap: 12px; margin-top: 18px;
+    font-size: 14px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase;
+    color: rgba(255, 255, 255, .82);
   }
+  .title::before { content: ""; flex: none; width: 22px; height: 3px; background: var(--red); rotate: -54deg; }
+  .org { margin-top: 6px; padding-left: 34px; font-size: 15px; color: rgba(255, 255, 255, .6); }
 
-  /* ── Contact rows ─────────────────────────────── */
-  .contacts { list-style: none; width: calc(100% - 56px); margin-top: 28px; border-top: 1px solid var(--line); }
-  .contacts li { border-bottom: 1px solid var(--line); }
-  .contacts a {
-    display: flex; align-items: center; gap: clamp(14px, 4.6vw, 20px);
-    min-height: 68px; padding: 10px 2px;
-    transition: background-color .2s ease;
+  /* ── Sheet: white, slides up over the blue ───────────────── */
+  .sheet {
+    position: relative; z-index: 2;
+    margin-top: -30px; padding: 24px 18px 0;
+    background: #fff; border-radius: 26px 26px 0 0;
+    box-shadow: 0 -12px 40px rgba(0, 0, 60, .25);
   }
-  .contacts a:active { background: rgba(154, 166, 255, .08); }
-  .contacts .text { flex: 1; min-width: 0; font-size: clamp(16px, 4.6vw, 19px); font-weight: 400; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .contacts .arrow { width: 22px; height: 22px; color: var(--red); flex: none; margin-right: 2px; transition: transform .25s var(--ease); }
-  /* A long email may wrap onto a second line, but only before the "@"; the address wraps freely */
-  .contacts .text.email, .contacts .text.address { white-space: normal; line-height: 1.3; }
-  .contacts .text.email .domain { white-space: nowrap; }
-  .contacts .text.address { font-size: clamp(15px, 4.2vw, 17.5px); color: #e6e8fb; }
-  @media (hover: hover) { .contacts a:hover .arrow { transform: translate(2px, -2px); } }
+  .grabber { width: 42px; height: 4px; margin: -8px auto 18px; border-radius: 2px; background: var(--rule); }
 
-  .box {                          /* square icon tiles, like the AXA logo */
-    flex: none; display: grid; place-items: center;
-    width: 44px; height: 44px; border-radius: 4px;
-    background: rgba(0, 0, 143, .55);
-    border: 1.5px solid rgba(154, 166, 255, .6); color: #fff;
-  }
-  .box svg { width: 22px; height: 22px; }
-  .box .glyph { font-weight: 700; font-size: 20px; line-height: 1; margin-top: -2px; }
-
-  /* ── Save contact: square, AXA Blue, with the Switch sweeping across ── */
-  .save {
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .tile {
     position: relative; overflow: hidden;
-    display: flex; align-items: center; justify-content: center; gap: 12px;
-    width: calc(100% - 56px); height: 58px; margin-top: 30px;
-    border: 1.5px solid rgba(255, 255, 255, .85); border-radius: 4px;
-    background: var(--axa-blue); color: #fff;
-    font: 700 16px/1 "Source Sans 3", system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase;
-    box-shadow: 0 10px 30px rgba(0, 0, 20, .45);
-    cursor: pointer; -webkit-tap-highlight-color: transparent;
-    transition: background-color .2s ease, transform .1s ease;
+    display: flex; flex-direction: column; justify-content: space-between;
+    min-height: 132px; padding: 16px;
+    border-radius: 8px;
+    transition: transform .2s var(--ease), box-shadow .2s var(--ease);
   }
-  .save svg { width: 22px; height: 22px; flex: none; }
-  .save::before {
-    content: ""; position: absolute; top: -30%; bottom: -30%; left: -10%; width: 3px;
-    background: var(--red); box-shadow: 0 0 10px rgba(255, 23, 33, .8); transform: skewX(-36deg);
+  .tile:active { transform: scale(.97); }
+  .tile .ic { width: 28px; height: 28px; }
+  .tile b { display: block; font-size: 20px; font-weight: 700; letter-spacing: .01em; }
+  .tile small { display: block; margin-top: 2px; font-size: 15px; opacity: .78; overflow-wrap: anywhere; }
+  .tile .go { position: absolute; right: 14px; top: 14px; width: 20px; height: 20px; opacity: .7; transition: transform .25s var(--ease); }
+  @media (hover: hover) { .tile:hover { box-shadow: 0 10px 26px rgba(0, 0, 80, .16); } .tile:hover .go { transform: translate(2px, -2px); } }
+  .t-call { background: var(--axa-blue); color: #fff; }
+  .t-call::after {                /* a mini slash in the corner */
+    content: ""; position: absolute; right: -14px; bottom: 26px; width: 70px; height: 4px; background: var(--red); rotate: -54deg;
   }
-  .save:active { transform: scale(.98); background: #00006d; }
-  @media (hover: hover) { .save:hover { background: #0000a8; } }
+  .t-wa { background: #fff; color: var(--axa-blue); box-shadow: inset 0 0 0 1.5px var(--rule); }
+  .t-mail { grid-column: span 2; min-height: 0; flex-direction: row; align-items: center; gap: 14px; background: var(--mist); color: var(--axa-blue); }
+  .t-mail .ic { flex: none; }
+  .t-mail .txt { flex: 1; min-width: 0; }
+  .t-mail small { color: var(--ink); opacity: .85; }
+  .t-mail .go { position: static; flex: none; }
+  .t-map { grid-column: span 2; min-height: 176px; padding: 0; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--rule); }
+  .t-map .map { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .t-map .pin-pulse { transform-box: fill-box; transform-origin: center; }
+  .t-map .label {
+    position: relative; margin: auto 10px 10px; padding: 12px 14px;
+    background: rgba(255, 255, 255, .94); border-radius: 6px;
+    box-shadow: 0 4px 16px rgba(0, 0, 60, .12);
+  }
+  .t-map .label b { font-size: 16px; color: var(--axa-blue); }
+  .t-map .label small { font-size: 14px; opacity: .8; }
+  .t-map .go { color: var(--axa-blue); opacity: 1; background: #fff; border-radius: 4px; padding: 3px; width: 26px; height: 26px; right: 10px; top: 10px; box-shadow: 0 2px 8px rgba(0, 0, 60, .15); }
 
-  /* ── Footer: ends like the back of the printed card ── */
-  .strip {
-    position: relative;
-    width: 100vw; margin-left: calc(50% - 50vw); margin-right: calc(50% - 50vw);
-    margin-top: auto; padding-top: 56px;
+  /* ── Slide the slash to save ─────────────────────────────── */
+  .slider {
+    position: relative; overflow: hidden;
+    height: 66px; margin-top: 18px; padding: 5px;
+    border-radius: 8px; background: var(--axa-blue); color: #fff;
+    user-select: none; -webkit-user-select: none; cursor: pointer;
+    outline: none;
   }
-  .strip-inner {
-    position: relative;
+  .slider:focus-visible { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--axa-blue); }
+  .slider .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--axa-blue-deep); }
+  .slider .hint {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding-left: 50px;
+    font-size: 15px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase;
+    background: linear-gradient(100deg, rgba(255, 255, 255, .55) 40%, #fff 50%, rgba(255, 255, 255, .55) 60%);
+    background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .slider .done-msg {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 10px; padding-right: 50px;
+    font-size: 15px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; opacity: 0;
+  }
+  .slider .done-msg svg { width: 20px; height: 20px; }
+  .handle {
+    position: relative; z-index: 1;
+    display: grid; place-items: center; width: 56px; height: 56px;
+    background: #fff; border-radius: 5px;
+    box-shadow: 0 4px 14px rgba(0, 0, 30, .35);
+    touch-action: none; cursor: grab;
+  }
+  .handle svg { width: 30px; height: 30px; }
+  .slider.dragging .handle { cursor: grabbing; }
+  .slider.done .hint { opacity: 0; }
+  .slider.done .done-msg { opacity: 1; transition: opacity .3s .1s ease; }
+  .slider.done .fill { background: var(--axa-blue-deep); }
+
+  .share {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    width: 100%; height: 54px; margin-top: 12px;
+    border: 1.5px solid var(--rule); border-radius: 8px; color: var(--axa-blue);
+    font-size: 15px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+    transition: border-color .2s ease, transform .15s ease;
+  }
+  .share svg { width: 20px; height: 20px; }
+  .share:active { transform: scale(.98); }
+  @media (hover: hover) { .share:hover { border-color: var(--axa-blue); } }
+
+  .foot {
     display: flex; align-items: center; justify-content: space-between;
-    padding: 22px max(28px, calc(50vw - 187px)) max(22px, env(safe-area-inset-bottom));
-    background: #fff; color: var(--axa-blue);
+    margin: 30px -18px 0; padding: 18px 22px max(18px, env(safe-area-inset-bottom));
+    border-top: 3px solid var(--red);
+    font-size: 13px; font-weight: 700; letter-spacing: .3em; text-transform: uppercase; color: var(--axa-blue);
   }
-  .strip-inner::before {          /* the red line along the top, as on the card */
-    content: ""; position: absolute; left: 0; right: 0; top: -4px; height: 4px;
-    background: var(--red); box-shadow: 0 0 16px rgba(255, 23, 33, .6);
-    transform-origin: left;
-  }
-  .strip .org { font-size: 13px; font-weight: 700; letter-spacing: .32em; text-transform: uppercase; }
-  .strip .logo { width: 54px; height: 54px; }
+  .foot .logo { width: 40px; height: 40px; }
 
-  /* ── Motion ───────────────────────────────────── */
+  .toast {
+    position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); z-index: 50;
+    translate: -50% 160%; opacity: 0; white-space: nowrap;
+    padding: 12px 18px; border-radius: 6px;
+    background: var(--ink); color: #fff; font-size: 15px; font-weight: 600;
+    box-shadow: 0 8px 30px rgba(0, 0, 40, .3);
+    transition: translate .35s var(--ease), opacity .35s var(--ease);
+  }
+  .toast.show { translate: -50% 0; opacity: 1; }
+
+  /* ── Desktop: the card sits in the middle of a blue room ── */
+  @media (min-width: 640px) {
+    html { background: var(--axa-blue-deep); }
+    body {
+      background:
+        radial-gradient(60% 70% at 15% 10%, rgba(40, 40, 200, .55), transparent 70%),
+        var(--axa-blue-deep);
+      padding: 40px 0;
+    }
+    .app { min-height: 0; border-radius: 22px; overflow: hidden; box-shadow: 0 40px 90px rgba(0, 0, 30, .6); }
+    .hero { min-height: 470px; }
+  }
+
+  /* ── Motion ───────────────────────────────────────────── */
   @media (prefers-reduced-motion: no-preference) {
-    .ready .eyebrow { animation: fade .9s .1s var(--ease) backwards; }
-    .ready .hero .wm { animation: wm 1.8s .1s var(--ease) backwards; }
-    .ready .switch { animation: slice 1.1s .25s var(--ease) backwards; }
-    .ready .switch .spark { animation: run 3.6s 1.6s ease-in-out infinite; }
-    .ready .avatar { animation: pop 1s .45s var(--ease) backwards; }
-    .ready .ripple { animation: ripple 3.6s 1.4s cubic-bezier(.2, .6, .3, 1) infinite; }
-    .ready .ripple + .ripple { animation-delay: 2.6s; }
-    .ready .name { animation: up .9s .6s var(--ease) backwards; }
-    .ready .title { animation: track 1.1s .75s var(--ease) backwards; }
-    .ready .contacts li { animation: up .8s var(--ease) backwards; animation-delay: calc(.85s + var(--i, 0) * .08s); }
-    .ready .save { animation: up .8s 1.2s var(--ease) backwards; }
-    .ready .save::before { animation: sweep 5s 2.4s var(--ease) infinite; }
-    .ready .strip-inner::before { animation: draw 1.2s 1.1s var(--ease) backwards; }
+    .ready .topbar { animation: fade .8s var(--t0) var(--ease) backwards; }
+    .ready .name .ln > span { animation: rise 1s var(--ease) backwards; animation-delay: calc(var(--t0) + .1s + var(--i, 0) * .12s); }
+    .ready .title { animation: track 1.1s calc(var(--t0) + .35s) var(--ease) backwards; }
+    .ready .org { animation: fade .8s calc(var(--t0) + .5s) var(--ease) backwards; }
+    .ready .hero .wm { animation: drift 1.6s var(--t0) var(--ease) backwards; }
+    .ready .slash .bar { animation: slash-in .9s calc(var(--t0) - .1s) var(--ease) backwards; }
+    .ready .slash .sheen { animation: sheen 4.5s calc(var(--t0) + 1.4s) ease-in-out infinite; }
+    .ready .sheet { animation: sheet 1.1s calc(var(--t0) + .15s) var(--ease) backwards; }
+    .ready .tile { animation: up .8s var(--ease) backwards; animation-delay: calc(var(--t0) + .45s + var(--i, 0) * .07s); }
+    .ready .slider, .ready .share { animation: up .8s calc(var(--t0) + .8s) var(--ease) backwards; }
+    .ready .slider .hint { animation: shimmer 2.6s linear infinite; }
+    .ready .slider:not(.used):not(.done) .handle { animation: nudge 3.2s calc(var(--t0) + 2s) var(--ease) infinite; }
+    .ready .pin-pulse { animation: pulse 2s ease-out infinite; }
   }
   @keyframes fade { from { opacity: 0; } }
-  @keyframes wm { from { opacity: 0; translate: -42% -46%; } }
-  @keyframes slice { from { scale: 0 1; opacity: 0; } }
-  @keyframes run { 0% { left: 30%; opacity: 0; } 15% { opacity: 1; } 60% { left: 95%; opacity: 0; } 100% { left: 95%; opacity: 0; } }
-  @keyframes pop { from { opacity: 0; transform: scale(.82) rotate(-6deg); } }
-  @keyframes ripple { 0% { opacity: .75; scale: 1; } 70%, 100% { opacity: 0; scale: 1.55; } }
-  @keyframes up { from { opacity: 0; transform: translateY(16px); } }
+  @keyframes rise { from { transform: translateY(105%); } }
   @keyframes track { from { opacity: 0; letter-spacing: .5em; } }
-  @keyframes sweep { 0% { left: -10%; } 30%, 100% { left: 110%; } }
-  @keyframes draw { from { transform: scaleX(0); } }
+  @keyframes drift { from { opacity: 0; transform: translateX(12%); } }
+  @keyframes slash-in { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+  @keyframes sheen { 0% { transform: translate(0, 0); opacity: 0; } 10% { opacity: 1; } 45%, 100% { transform: translate(var(--sx), var(--sy)); opacity: 0; } }
+  @keyframes sheet { from { transform: translateY(60vh); } }
+  @keyframes up { from { opacity: 0; transform: translateY(18px); } }
+  @keyframes shimmer { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+  @keyframes nudge { 0%, 70%, 100% { transform: translateX(0); } 78% { transform: translateX(16px); } 86% { transform: translateX(0); } 92% { transform: translateX(7px); } }
+  @keyframes pulse { from { transform: scale(.4); opacity: .7; } to { transform: scale(2.4); opacity: 0; } }
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
-    <g id="axa-letters">
-      <path d="M9 80h3.6l13.4-32h-3.6z"/><path d="M22.4 48h7l11 32h-7.6z"/><path d="M13.2 70h16.4l1 3H11.9z"/>
-      <path d="M35.8 48h7.2L56 80h-7.3z"/>
-      <path d="M56 80h3.6l14-32H70z"/><path d="M70 48h7l13 32h-7.6z"/><path d="M60.3 70h18.5l1.1 3H59z"/>
-    </g>
-    <g id="axa-word"><use href="#axa-letters"/><path d="M38.4 80h3.7l23.3-32h-3.7z"/></g>
+    <!-- The AXA logo, traced from the official artwork (viewBox 0 0 100 100) -->
+    <path id="axa-letters" fill-rule="evenodd" d="M0.00 87.50L0.00 89.78L4.44 89.70L15.99 74.15L30.56 73.97L31.18 74.46L32.84 79.88L27.96 86.42L25.45 89.20L25.27 89.78L31.32 89.78L34.81 85.17L35.44 85.93L36.47 89.70L42.79 89.78L43.28 89.52L45.47 86.20L46.55 85.08L46.86 85.22L48.21 89.78L56.32 89.78L56.59 89.34L55.56 87.46L52.28 77.69L52.37 77.02L54.70 74.10L69.31 73.97L69.80 74.51L73.43 86.02L74.15 89.61L80.96 89.78L82.84 89.47L79.53 80.24L73.12 59.90L71.42 52.64L64.25 52.73L60.89 58.20L50.72 71.73L50.13 70.92L49.19 68.55L49.28 68.15L61.11 52.78L54.39 52.78L52.69 55.65L47.27 62.95L46.91 63.08L44.80 56.68L43.91 52.69L35.48 52.73L35.35 52.96L36.92 56.54L41.31 68.86L38.89 72.45L38.35 71.73L34.09 58.51L32.93 52.82L25.63 52.73L21.51 59.23ZM42.92 74.87L43.32 75.18L44.85 79.26L42.07 83.11L41.53 82.17L40.41 78.05ZM65.41 60.08L68.32 69.62L58.51 69.80L58.42 69.27ZM26.79 60.08L29.70 69.62L29.44 69.85L19.80 69.80L19.76 69.31Z"/>
+    <path id="axa-cut" d="M99.96 0.00L94.31 0.00L56.72 48.79L56.81 49.10L61.78 49.10Z"/>
     <g id="axa-logo">
       <rect width="100" height="100" fill="#00008f"/>
-      <g fill="#fff"><use href="#axa-letters"/><path d="M38.4 80h3.7l7.7-10.6h-3.7z"/></g>
-      <path d="M48 69.3 99 -.8" stroke="#ff1721" stroke-width="3.2"/>
+      <use href="#axa-letters" fill="#fff"/>
+      <use href="#axa-cut" fill="#ff1721"/>
     </g>
   </defs>
 </svg>
-<canvas id="beams" aria-hidden="true"></canvas>
 
-<main class="card">
-  <p class="eyebrow" data-field="org"></p>
+<div class="intro" aria-hidden="true">
+  <svg viewBox="0 0 100 100">
+    <rect class="sq" width="100" height="100" fill="#00008f"/>
+    <use class="letters" href="#axa-letters" fill="#fff"/>
+    <use class="cut" href="#axa-cut" fill="#ff1721"/>
+  </svg>
+</div>
 
-  <div class="hero">
-    <svg class="wm" viewBox="8 47 83 34" aria-hidden="true"><use href="#axa-word" fill="currentColor"/></svg>
-    <span class="switch" aria-hidden="true"><span class="spark"></span></span>
-    <span class="ripple" aria-hidden="true"></span><span class="ripple" aria-hidden="true"></span>
-    <div class="avatar"><img alt="" data-field="avatar"></div>
-  </div>
+<div class="app">
+  <header class="hero">
+    <svg class="wm" viewBox="0 50 84 42" aria-hidden="true"><use href="#axa-letters" fill="currentColor"/></svg>
+    <svg class="slash" aria-hidden="true">
+      <defs><linearGradient id="sheen-g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+        <clipPath id="slash-clip"><polygon class="shape"/></clipPath></defs>
+      <polygon class="bar shape" fill="#ff1721"/>
+      <g clip-path="url(#slash-clip)"><rect class="sheen" width="60" height="12" fill="url(#sheen-g)"/></g>
+    </svg>
 
-  <h1 class="name" data-field="name"></h1>
-  <p class="title" data-field="title"></p>
-
-  <ul class="contacts">
-    <li><a data-link="phone" href="#">
-      <span class="box"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.2 15.2 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg></span>
-      <span class="text" data-field="phoneLabel"></span>
-      <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M8 5h11v11"/></svg>
-    </a></li>
-    <li><a data-link="whatsapp" href="#" target="_blank" rel="noopener" aria-label="WhatsApp">
-      <span class="box"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2a9.9 9.9 0 0 0-8.5 14.98L2 22l5.17-1.5A9.9 9.9 0 1 0 12.04 2zm0 18.1a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.07.89.9-3-.2-.31a8.2 8.2 0 1 1 6.85 3.75zm4.5-6.14c-.25-.12-1.47-.72-1.7-.8-.23-.09-.39-.13-.56.12-.16.25-.64.8-.78.97-.15.16-.29.18-.54.06a6.7 6.7 0 0 1-3.34-2.92c-.25-.43.25-.4.72-1.34.08-.16.04-.3-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.4-.41-.56-.42h-.47a.9.9 0 0 0-.66.31 2.77 2.77 0 0 0-.86 2.06 4.8 4.8 0 0 0 1 2.55c.12.16 1.73 2.64 4.2 3.7 1.56.68 2.17.73 2.95.62.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.08.15-1.18-.06-.11-.23-.17-.48-.29z"/></svg></span>
-      <span class="text" data-field="whatsappLabel"></span>
-      <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M8 5h11v11"/></svg>
-    </a></li>
-    <li><a data-link="email" href="#">
-      <span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="m3.8 6.5 8.2 6.3 8.2-6.3"/></svg></span>
-      <span class="text email" data-field="email"></span>
-      <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M8 5h11v11"/></svg>
-    </a></li>
-    <li><a data-link="address" href="#" target="_blank" rel="noopener">
-      <span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span>
-      <span class="text address" data-field="address"></span>
-      <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M8 5h11v11"/></svg>
-    </a></li>
-    <li><a data-link="linkedin" href="#" target="_blank" rel="noopener">
-      <span class="box"><span class="glyph">in</span></span>
-      <span class="text" data-field="linkedinLabel"></span>
-      <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M8 5h11v11"/></svg>
-    </a></li>
-    <li><a data-link="website" href="#" target="_blank" rel="noopener">
-      <span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg></span>
-      <span class="text" data-field="websiteLabel"></span>
-      <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M8 5h11v11"/></svg>
-    </a></li>
-  </ul>
-
-  <button class="save" type="button" id="save-contact">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></svg>
-    Save Contact
-  </button>
-
-  <footer class="strip">
-    <div class="strip-inner">
-      <span class="org" data-field="org"></span>
+    <div class="topbar">
       <svg class="logo" viewBox="0 0 100 100" role="img" aria-label="AXA"><use href="#axa-logo"/></svg>
     </div>
-  </footer>
-</main>
+
+    <div class="who">
+      <h1 class="name" data-field="name"></h1>
+      <p class="title" data-field="title"></p>
+      <p class="org" data-field="org"></p>
+    </div>
+  </header>
+
+  <main class="sheet">
+    <div class="grabber" aria-hidden="true"></div>
+    <nav class="tiles" aria-label="Contact">
+      <a class="tile t-call" data-link="phone" href="#">
+        <svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.2 15.2 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>
+        <span><b>Call</b><small data-field="phoneLabel"></small></span>
+      </a>
+      <a class="tile t-wa" data-link="whatsapp" href="#" target="_blank" rel="noopener">
+        <svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2a9.9 9.9 0 0 0-8.5 14.98L2 22l5.17-1.5A9.9 9.9 0 1 0 12.04 2zm0 18.1a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.07.89.9-3-.2-.31a8.2 8.2 0 1 1 6.85 3.75zm4.5-6.14c-.25-.12-1.47-.72-1.7-.8-.23-.09-.39-.13-.56.12-.16.25-.64.8-.78.97-.15.16-.29.18-.54.06a6.7 6.7 0 0 1-3.34-2.92c-.25-.43.25-.4.72-1.34.08-.16.04-.3-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.4-.41-.56-.42h-.47a.9.9 0 0 0-.66.31 2.77 2.77 0 0 0-.86 2.06 4.8 4.8 0 0 0 1 2.55c.12.16 1.73 2.64 4.2 3.7 1.56.68 2.17.73 2.95.62.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.08.15-1.18-.06-.11-.23-.17-.48-.29z"/></svg>
+        <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M9 6h9v9"/></svg>
+        <span><b>WhatsApp</b><small>Send a message</small></span>
+      </a>
+      <a class="tile t-mail" data-link="email" href="#">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="m3.8 6.5 8.2 6.3 8.2-6.3"/></svg>
+        <span class="txt"><b>Email</b><small data-field="email"></small></span>
+        <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M9 6h9v9"/></svg>
+      </a>
+      <a class="tile t-map" data-link="address" href="#" target="_blank" rel="noopener">
+        <svg class="map" viewBox="0 0 360 176" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <rect width="360" height="176" fill="#eceef7"/>
+          <g fill="#e1e4f1">
+            <rect x="14" y="10" width="92" height="44" rx="4"/><rect x="120" y="6" width="70" height="38" rx="4"/>
+            <rect x="250" y="8" width="96" height="30" rx="4"/><rect x="24" y="120" width="80" height="48" rx="4"/>
+            <rect x="268" y="112" width="82" height="58" rx="4"/>
+          </g>
+          <rect x="196" y="122" width="58" height="42" rx="6" fill="#dbeee2"/>
+          <g fill="none" stroke="#fff" stroke-linecap="round">
+            <path d="M-10 132 L370 46" stroke-width="16"/>
+            <path d="M150 -10 L196 186" stroke-width="10"/>
+            <path d="M-10 66 L230 98" stroke-width="8"/>
+            <path d="M262 -10 C 250 60, 300 120, 290 186" stroke-width="7"/>
+          </g>
+          <path d="M-10 132 L370 46" fill="none" stroke="#cfd4ea" stroke-width="1.4" stroke-dasharray="7 7"/>
+          <g transform="translate(212 86)">
+            <circle class="pin-pulse" r="12" fill="#ff1721" opacity=".35"/>
+            <path d="M0 4c-6-7-10-11-10-16a10 10 0 0 1 20 0c0 5-4 9-10 16z" fill="#ff1721" transform="translate(0 -6)"/>
+            <circle cy="-18" r="3.6" fill="#fff"/>
+          </g>
+        </svg>
+        <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M9 6h9v9"/></svg>
+        <span class="label"><b>Office</b><small data-field="address"></small></span>
+      </a>
+    </nav>
+
+    <div class="slider" role="button" tabindex="0" aria-label="Save contact">
+      <span class="fill"></span>
+      <span class="hint">Slide to save contact</span>
+      <span class="done-msg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg>Contact saved</span>
+      <span class="handle" aria-hidden="true">
+        <svg viewBox="0 0 30 30"><path d="M25 2h-4.6L5 26h4.6z" fill="#ff1721"/></svg>
+      </span>
+    </div>
+
+    <button class="share" type="button" data-share>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+      Share this card
+    </button>
+
+    <footer class="foot">
+      <span data-field="org"></span>
+      <svg class="logo" viewBox="0 0 100 100" role="img" aria-label="AXA"><use href="#axa-logo"/></svg>
+    </footer>
+  </main>
+</div>
+
+<div class="toast" role="status" aria-live="polite"></div>
 
 <script>
 (() => {
   const C = { ...CONFIG };
   C.org = C.org || "AXA";
-  C.whatsappLabel = C.whatsappLabel || (C.whatsapp && C.whatsapp.replace(/\D/g, "") === (C.phone || "").replace(/\D/g, "") ? C.phoneLabel : C.whatsapp);
-  const bare = (u) => (u || "").replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
-  C.linkedinLabel = C.linkedinLabel || bare(C.linkedin);
-  C.websiteLabel = C.websiteLabel || bare(C.website);
+  if (PLAY_INTRO) sessionStorage.setItem("axa-intro", "1");
 
+  /* Fill in the person; anything left empty is removed */
   document.querySelectorAll("[data-field]").forEach((el) => {
-    const v = C[el.dataset.field];
-    if (el.tagName === "IMG") {
-      // No photo: the AXA logo fills the square
-      if (v) el.src = v;
-      else el.outerHTML = '<svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><use href="#axa-logo"/></svg>';
+    const key = el.dataset.field, v = C[key];
+    if (!v) { el.remove(); return; }
+    if (key === "name") {                 // one line per word, each rises into view
+      el.setAttribute("aria-label", v);
+      v.trim().split(/\s+/).forEach((word, i) => {
+        const ln = Object.assign(document.createElement("span"), { className: "ln" });
+        ln.setAttribute("aria-hidden", "true");
+        ln.append(Object.assign(document.createElement("span"), { textContent: word }));
+        ln.style.setProperty("--i", i);
+        el.append(ln);
+      });
       return;
     }
-    if (!v) { el.remove(); return; }
     el.textContent = v;
-    if (el.dataset.field === "email" && v.includes("@")) {
-      const at = v.indexOf("@");
-      el.textContent = v.slice(0, at);
-      el.append(document.createElement("wbr"),
-        Object.assign(document.createElement("span"), { className: "domain", textContent: v.slice(at) }));
-    }
   });
-  if (C.name) {
-    document.title = `${C.name} · ${C.org}`;
-    const img = document.querySelector(".avatar img");
-    if (img) img.alt = `Portrait of ${C.name}`;
-    // Keep long names on one line: shrink the font until it fits the column.
-    const nameEl = document.querySelector(".name");
-    const fitName = () => {
-      nameEl.style.fontSize = "";
-      const size = parseFloat(getComputedStyle(nameEl).fontSize);
-      const ratio = nameEl.clientWidth / nameEl.scrollWidth;
-      if (ratio < 1) nameEl.style.fontSize = `${Math.floor(size * ratio)}px`;
-    };
-    fitName();
-    document.fonts.ready.then(fitName);
-    addEventListener("resize", fitName);
-  }
   document.querySelectorAll("[data-link]").forEach((el) => {
-    const key = el.dataset.link;
-    const v = C[key];
-    if (!v) { (el.closest("li") || el).remove(); return; }
+    const key = el.dataset.link, v = C[key];
+    if (!v) { el.remove(); return; }
     el.href = key === "phone" ? `tel:${v.replace(/[^\d+]/g, "")}`
       : key === "whatsapp" ? `https://wa.me/${v.replace(/\D/g, "")}`
       : key === "email" ? `mailto:${v}`
       : key === "address" ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(v)}`
       : v;
   });
-  document.querySelectorAll(".contacts li").forEach((li, i) => li.style.setProperty("--i", i));
-  document.querySelector('meta[name="description"]').content =
-    `${C.name || ""}${C.title ? ", " + C.title : ""} at ${C.org}.`;
+  // Without WhatsApp, the Call tile takes the full row
+  if (!C.whatsapp) document.querySelector(".t-call")?.style.setProperty("grid-column", "span 2");
+  document.querySelectorAll(".tile").forEach((t, i) => t.style.setProperty("--i", i));
+  document.title = `${C.name} · ${C.org}`;
+  document.querySelector('meta[name="description"]').content = `${C.name}${C.title ? ", " + C.title : ""} at ${C.org}.`;
+
+  /* Long names: shrink so the longest word fits the hero */
+  const nameEl = document.querySelector(".name");
+  const fitName = () => {
+    nameEl.style.fontSize = "";
+    const widest = Math.max(...[...nameEl.querySelectorAll(".ln > span")].map((s) => s.scrollWidth));
+    const room = nameEl.clientWidth;
+    if (widest > room) nameEl.style.fontSize = `${Math.floor(parseFloat(getComputedStyle(nameEl).fontSize) * room / widest)}px`;
+  };
+
+  /* The hero's red slash: from the top-right corner down to just above the name,
+     at the logo's angle, cut flat at the bottom like the logo's */
+  const hero = document.querySelector(".hero"), svg = hero.querySelector(".slash");
+  const TAN = Math.tan(54 * Math.PI / 180);
+  function drawSlash() {
+    const W = hero.clientWidth, H = hero.clientHeight;
+    const end = document.querySelector(".who").offsetTop - 16;     // stop just above the name
+    const t = Math.max(12, W * .045);                                // thickness, as in the logo
+    const x0 = W - t * .2, run = end / TAN;
+    const pts = `${x0 - t},0 ${x0 + t * .2},0 ${x0 + t * .2 - run},${end} ${x0 - t - run},${end}`;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    svg.querySelectorAll(".shape").forEach((p) => p.setAttribute("points", pts));
+    const sheen = svg.querySelector(".sheen");
+    sheen.setAttribute("x", x0 - 40); sheen.setAttribute("y", -6);
+    sheen.style.setProperty("--sx", `${-run}px`); sheen.style.setProperty("--sy", `${end}px`);
+  }
+  const layout = () => { fitName(); drawSlash(); };
+  layout(); document.fonts.ready.then(layout);
+  addEventListener("resize", layout);
+
   document.documentElement.classList.add("ready");
 
-  /* Save contact: a vCard 3.0 file (the version both iOS and Android read fully).
-     A photo is re-encoded as JPEG because iOS Contacts ignores WebP. It is
-     prepared on load so the tap can start the download straight away. */
+  /* The faint letters follow the pointer / the phone's tilt (Android) a little */
+  const wm = hero.querySelector(".wm");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!reduce) {
+    hero.addEventListener("pointermove", (e) => {
+      const r = hero.getBoundingClientRect();
+      wm.style.transform = `translate(${((e.clientX - r.left) / r.width - .5) * -18}px, ${((e.clientY - r.top) / r.height - .5) * -12}px)`;
+    });
+    if ("DeviceOrientationEvent" in window && typeof DeviceOrientationEvent.requestPermission !== "function") {
+      let base = null;
+      addEventListener("deviceorientation", (e) => {
+        if (e.gamma == null) return;
+        base = base || { b: e.beta, g: e.gamma };
+        wm.style.transform = `translate(${Math.max(-20, Math.min(20, (e.gamma - base.g) * -.8))}px, ${Math.max(-14, Math.min(14, (e.beta - base.b) * -.5))}px)`;
+      });
+    }
+  }
+
+  /* Toast */
+  const toastEl = document.querySelector(".toast");
+  let toastT;
+  const toast = (msg) => {
+    toastEl.textContent = msg; toastEl.classList.add("show");
+    clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove("show"), 2600);
+  };
+
+  /* Share */
+  document.querySelectorAll("[data-share]").forEach((btn) => btn.addEventListener("click", async () => {
+    const url = location.href.split("?")[0];
+    if (navigator.share) { try { await navigator.share({ title: `${C.name} · ${C.org}`, url }); } catch {} return; }
+    try { await navigator.clipboard.writeText(url); toast("Link copied"); } catch { toast(url); }
+  }));
+
+  /* Save contact: a vCard 3.0 file (the version both iOS and Android read fully) */
   const esc = (s) => String(s).replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/([,;])/g, "\\$1");
   const fold = (line) => line.length <= 75 ? line : line.match(/.{1,74}/g).join("\r\n ");
-  let photo = "";
   function vcard() {
     const parts = (C.name || "").trim().split(/\s+/);
     const last = parts.length > 1 ? parts.pop() : "";
-    const lines = [
-      "BEGIN:VCARD", "VERSION:3.0",
-      `N:${esc(last)};${esc(parts.join(" "))};;;`,
-      `FN:${esc(C.name || "")}`,
-      `ORG:${esc(C.org)}`,
-    ];
+    const lines = ["BEGIN:VCARD", "VERSION:3.0", `N:${esc(last)};${esc(parts.join(" "))};;;`, `FN:${esc(C.name || "")}`, `ORG:${esc(C.org)}`];
     if (C.title) lines.push(`TITLE:${esc(C.title)}`);
     if (C.phone) lines.push(`TEL;TYPE=CELL,VOICE:${C.phone.replace(/[^\d+]/g, "")}`);
     if (C.whatsapp && C.whatsapp.replace(/\D/g, "") !== (C.phone || "").replace(/\D/g, ""))
@@ -379,86 +492,61 @@ if (CONFIG.avatar) document.head.appendChild(Object.assign(document.createElemen
     if (C.email) lines.push(`EMAIL;TYPE=INTERNET,WORK:${C.email}`);
     if (C.address) lines.push(`ADR;TYPE=WORK:;;${esc(C.address)};;;;`);
     if (C.website) lines.push(`URL;TYPE=WORK:${C.website}`);
-    if (C.linkedin) lines.push(`item1.URL:${C.linkedin}`, "item1.X-ABLabel:LinkedIn", `X-SOCIALPROFILE;TYPE=linkedin:${C.linkedin}`);
-    if (photo) lines.push(`PHOTO;ENCODING=b;TYPE=JPEG:${photo}`);
+    if (C.linkedin) lines.push(`item1.URL:${C.linkedin}`, "item1.X-ABLabel:LinkedIn");
     lines.push("END:VCARD");
     return lines.map(fold).join("\r\n") + "\r\n";
   }
-  if (C.avatar) {
-    const img = new Image();
-    img.onload = () => {
-      try {
-        const size = 400, cv = document.createElement("canvas");
-        const s = Math.min(img.naturalWidth, img.naturalHeight);
-        cv.width = cv.height = size;
-        cv.getContext("2d").drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, size, size);
-        photo = cv.toDataURL("image/jpeg", 0.85).split(",")[1];
-      } catch { /* e.g. opened from file:// — save without the photo */ }
-    };
-    img.src = C.avatar;
-  }
-  document.getElementById("save-contact").addEventListener("click", () => {
-    const file = `${(C.name || "contact").replace(/[^\w-]+/g, "_")}.vcf`;
+  function download() {
     const url = URL.createObjectURL(new Blob([vcard()], { type: "text/vcard;charset=utf-8" }));
-    const a = Object.assign(document.createElement("a"), { href: url, download: file });
+    const a = Object.assign(document.createElement("a"), { href: url, download: `${(C.name || "contact").replace(/[^\w-]+/g, "_")}.vcf` });
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
-  });
+  }
 
-  /* Background: soft light beams at the angle of the Switch, drifting slowly,
-     with a few glints running up them. One canvas, DPR capped for phones. */
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const cv = document.getElementById("beams");
-  const ctx = cv.getContext("2d");
-  const ang = 54 * Math.PI / 180;
-  const ux = Math.cos(ang), uy = -Math.sin(ang);       // along the Switch (up and to the right)
-  const nx = Math.sin(ang), ny = Math.cos(ang);        // across it
-  let beams = [], w = 0, h = 0, span = 0;
-  function build() {
-    const dpr = Math.min(devicePixelRatio || 1, 1.5);
-    w = innerWidth; h = innerHeight;
-    cv.width = w * dpr; cv.height = h * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    span = w * nx + h * ny;
-    const n = Math.max(10, Math.round(span / 55));
-    beams = Array.from({ length: n }, (_, i) => {
-      const red = Math.random() < 0.12;
-      const wide = !red && Math.random() < 0.35;
-      return {
-        d: (i + Math.random()) * span / n,
-        width: red ? 1.2 : wide ? 24 + Math.random() * 50 : 0.6 + Math.random() * 1.2,
-        a: red ? 0.35 : wide ? 0.03 + Math.random() * 0.03 : 0.06 + Math.random() * 0.1,
-        color: red ? "255,23,33" : Math.random() < 0.5 ? "154,166,255" : "255,255,255",
-        speed: 4 + Math.random() * 6,
-        glint: !wide && Math.random() < 0.4 ? { t: Math.random(), sp: 0.04 + Math.random() * 0.05 } : null,
-      };
-    });
+  /* Slide the slash to save. A plain tap (or Enter) on the bar saves too. */
+  const slider = document.querySelector(".slider"), handle = slider.querySelector(".handle");
+  const fill = slider.querySelector(".fill"), hint = slider.querySelector(".hint");
+  let drag = null, pos = 0, done = false, justDragged = false;
+  const maxX = () => slider.clientWidth - handle.offsetWidth - 10;
+  function place(x, animate) {
+    pos = x;
+    const t = animate ? "transform .45s var(--ease)" : "none";
+    handle.style.transition = t; fill.style.transition = animate ? "width .45s var(--ease)" : "none";
+    handle.style.transform = `translateX(${x}px)`;
+    fill.style.width = `${x + handle.offsetWidth + 5}px`;
+    hint.style.opacity = done ? 0 : 1 - x / maxX();
   }
-  let last = 0;
-  function draw(t) {
-    const dt = last ? Math.min((t - last) / 1000, 0.05) : 0; last = t;
-    ctx.clearRect(0, 0, w, h);
-    const L = w + h;
-    for (const b of beams) {
-      b.d = (b.d + b.speed * dt) % span;
-      const px = b.d * nx, py = b.d * ny;
-      ctx.strokeStyle = `rgba(${b.color},${b.a})`;
-      ctx.lineWidth = b.width;
-      ctx.beginPath(); ctx.moveTo(px - ux * L, py - uy * L); ctx.lineTo(px + ux * L, py + uy * L); ctx.stroke();
-      if (b.glint) {
-        b.glint.t = (b.glint.t + b.glint.sp * dt) % 1.2;
-        const s = (b.glint.t - 0.1) * L * 1.4 - L * 0.2;   // distance along the beam
-        const gx = px + ux * (s - L * 0.5), gy = py + uy * (s - L * 0.5);
-        const len = 120, gr = ctx.createLinearGradient(gx, gy, gx + ux * len, gy + uy * len);
-        gr.addColorStop(0, `rgba(${b.color},0)`); gr.addColorStop(.7, `rgba(${b.color},${Math.min(1, b.a * 6)})`); gr.addColorStop(1, `rgba(${b.color},0)`);
-        ctx.strokeStyle = gr; ctx.lineWidth = Math.max(1.2, b.width);
-        ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + ux * len, gy + uy * len); ctx.stroke();
-      }
-    }
-    if (!reduce) requestAnimationFrame(draw);
+  function complete() {
+    if (done) return;
+    done = true; slider.classList.add("done", "used");
+    place(maxX(), true);
+    download();
+    toast(`Open the file to add ${(C.name || "").split(" ")[0]} to your contacts`);
+    setTimeout(() => { done = false; slider.classList.remove("done"); place(0, true); }, 4200);
   }
-  build(); requestAnimationFrame(draw);
-  let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { build(); if (reduce) draw(0); }, 150); });
+  handle.addEventListener("pointerdown", (e) => {
+    if (done) return;
+    drag = { x: e.clientX - pos, id: e.pointerId, moved: false };
+    handle.setPointerCapture(e.pointerId);
+    slider.classList.add("dragging", "used");
+  });
+  handle.addEventListener("pointermove", (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const x = Math.max(0, Math.min(maxX(), e.clientX - drag.x));
+    if (Math.abs(x - pos) > 2) drag.moved = true;
+    place(x, false);
+  });
+  const release = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    slider.classList.remove("dragging");
+    const moved = drag.moved; drag = null;
+    if (pos > maxX() * .8 || !moved) complete(); else place(0, true);
+    justDragged = true; setTimeout(() => (justDragged = false), 50);
+  };
+  handle.addEventListener("pointerup", release);
+  handle.addEventListener("pointercancel", release);
+  slider.addEventListener("click", () => { if (!justDragged) complete(); });
+  slider.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); complete(); } });
 })();
 </script>
 </body>
