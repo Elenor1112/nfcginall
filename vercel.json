@@ -6,6 +6,9 @@
     { "source": "/axa/:slug", "destination": "/axa/index.html" },
     { "source": "/AXA/:slug", "destination": "/axa/index.html" },
     { "source": "/AXA", "destination": "/axa/index.html" },
+    { "source": "/arclyn/:slug", "destination": "/arclyn/index.html" },
+    { "source": "/arclyn", "destination": "/arclyn/index.html" },
+    { "source": "/yasser", "destination": "/arclyn/index.html" },
     { "source": "/:slug", "destination": "/index.html" }
   ]
 }
