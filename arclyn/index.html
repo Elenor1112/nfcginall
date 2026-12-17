@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>
-/* Served at /arclyn/yasser and /yasser (any letter case): pin relative links to the
+/* Served at /arclyn/yasser (any letter case): pin relative links to the
    real folder so people.js and the assets always load from here. */
 if (location.protocol !== "file:") document.write('<base href="/arclyn/">');
 </script>
@@ -16,7 +16,7 @@ if (location.protocol !== "file:") document.write('<base href="/arclyn/">');
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <script src="people.js"></script>
 <script>
-/* Pick the person from the URL: /arclyn/yasser or /yasser (or ?p=yasser locally).
+/* Pick the person from the URL: /arclyn/yasser (or ?p=yasser locally).
    Done here, before the body is drawn, so another person's details never flash. */
 const SLUG = (new URLSearchParams(location.search).get("p")
   || location.pathname.split("/").filter(Boolean).pop() || "").toLowerCase();

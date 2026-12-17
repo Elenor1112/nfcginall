@@ -25,10 +25,10 @@ RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^axa(/[A-Za-z0-9_-]+)?$ axa/index.html [NC,L]
 
-# /arclyn/yasser and /yasser -> arclyn/index.html (Arclyn Developments cards; any letter case)
+# /arclyn/yasser -> arclyn/index.html (Arclyn Developments cards; any letter case)
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^(arclyn(/[A-Za-z0-9_-]+)?|yasser)$ arclyn/index.html [NC,L]
+RewriteRule ^arclyn(/[A-Za-z0-9_-]+)?$ arclyn/index.html [NC,L]
 
 # /malak -> index.html (people.js picks the person from the URL)
 RewriteCond %{REQUEST_FILENAME} !-f

@@ -1,6 +1,6 @@
 /* ════════════════════════════════════════════════════════════════
    ARCLYN DEVELOPMENTS CARDS — one entry per person.
-   The key is the end of their URL:  your-site/arclyn/yasser  (/yasser works too)
+   The key is the end of their URL:  your-site/arclyn/yasser
    Left as "" a contact row still shows, but tapping it says "coming soon".
    ════════════════════════════════════════════════════════════════ */
 window.DEFAULT_PERSON = "yasser";   // shown at the bare /arclyn URL
