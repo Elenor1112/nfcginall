@@ -24,6 +24,19 @@ window.PEOPLE = {
     facebook: "https://www.facebook.com/elenor.marketing",
   },
 
+  malak: {
+    name: "Malak Mahgoub",
+    title: "PR Manager & Head of Sales",
+    avatar: "assets/malak-mahgoub.webp",
+    phone: "+201070796877",
+    phoneLabel: "+20 107 079 6877",
+    whatsapp: "+201070796877",
+    linkedin: "https://www.linkedin.com/in/malak-mahgoub-540514228/",
+    linkedinLabel: "malak-mahgoub",
+    website: "https://elenor-marketing.com/",
+    websiteLabel: "elenor-marketing.com",
+  },
+
   peter: {
     name: "Peter Kamil",
     title: "Business Developer",
