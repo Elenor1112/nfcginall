@@ -3,7 +3,8 @@
    The key is the end of their URL:  your-site/elenor/peter
    Leave a field as "" (or leave it out) to hide that row / icon.
    No avatar? The card shows the person's initials instead.
-   email adds an email row; whatsappRow: true moves WhatsApp into the rows.
+   email adds an email row; WhatsApp is always shown as a row (whatsappRow is no longer needed).
+   linkedin adds a LinkedIn row; instagram / facebook add round icons under the rows.
    ════════════════════════════════════════════════════════════════ */
 window.DEFAULT_PERSON = "ahmed";   // shown at the bare /elenor URL
 

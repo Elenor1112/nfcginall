@@ -8,9 +8,9 @@
 if (location.protocol !== "file:") document.write('<base href="/elenor/">');
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#04070c">
+<meta name="theme-color" content="#0a1628">
 <title>Elenor Marketing Agency</title>
-<meta name="description" content="Elenor Marketing Agency — Where Innovation Meets Quality.">
+<meta name="description" content="Elenor Marketing Agency. Where Innovation Meets Quality.">
 <link rel="icon" href="../favicon.ico" sizes="any">
 <link rel="icon" type="image/png" href="../assets/favicon.png">
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
@@ -21,262 +21,458 @@ if (location.protocol !== "file:") document.write('<base href="/elenor/">');
 const SLUG = (new URLSearchParams(location.search).get("p")
   || location.pathname.split("/").filter(Boolean).pop() || "").toLowerCase();
 const CONFIG = PEOPLE[SLUG] || PEOPLE[DEFAULT_PERSON];
+/* The logo intro plays once per visit; reduced motion skips it */
+let PLAY_INTRO = false;
+try { PLAY_INTRO = !matchMedia("(prefers-reduced-motion: reduce)").matches && !sessionStorage.getItem("elenor-intro"); } catch {}
+if (PLAY_INTRO) document.documentElement.classList.add("intro-on");
 if (CONFIG.avatar) document.head.appendChild(Object.assign(document.createElement("link"), { rel: "preload", as: "image", href: CONFIG.avatar }));
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500&family=Plus+Jakarta+Sans:wght@800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400..500&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #04070c;
-    --ink: #f4f7fa;
-    --muted: #b9c1c9;
-    --cyan: #3ad3f2;
-    --cyan-soft: rgba(58, 211, 242, .55);
-    --line: rgba(150, 200, 215, .22);
-    --gold: #f2a24a;
-    --col: 430px;
+    --midnight: #0a1628;
+    --deep: #060e1b;
+    --teal: #67c8d3;
+    --brass: #c9a46a;
+    --porcelain: #edf2f4;
+    --mist: #8a9cae;
+    --hair: rgba(237, 242, 244, .1);
+    --col: 440px;
+    --ease-out: cubic-bezier(.22, 1, .36, 1);
+    --ease-io: cubic-bezier(.65, 0, .35, 1);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html { background: var(--bg); -webkit-text-size-adjust: 100%; }
+  html { background: var(--deep); -webkit-text-size-adjust: 100%; }
   body {
     min-height: 100svh;
-    background:
-      radial-gradient(60% 40% at 20% 10%, rgba(30, 70, 95, .18), transparent 70%),
-      radial-gradient(50% 35% at 85% 55%, rgba(20, 60, 80, .14), transparent 70%),
-      var(--bg);
-    color: var(--ink);
-    font-family: "Lexend", system-ui, sans-serif;
+    color: var(--porcelain);
+    font: 400 16px/1.5 "Jost", system-ui, sans-serif;
     overflow-x: clip;
     -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
   }
   a { color: inherit; text-decoration: none; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; border-radius: 6px; }
 
-  #stars { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+  body::before {                   /* the night sky, fixed behind the page (iOS ignores background-attachment: fixed) */
+    content: ""; position: fixed; inset: 0 0 auto; height: 100lvh; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(80% 42% at 50% 20%, rgba(103, 200, 211, .14), transparent 72%),
+      radial-gradient(60% 34% at 90% 70%, rgba(201, 164, 106, .06), transparent 70%),
+      linear-gradient(180deg, #0d1d34 0%, var(--midnight) 45%, var(--deep) 100%);
+  }
+  #sky { position: fixed; inset: 0; width: 100%; height: 100lvh; pointer-events: none; z-index: 0; }
 
   .card {
     position: relative; z-index: 1;
-    width: 100%; max-width: var(--col);
-    margin: 0 auto;
+    width: 100%; max-width: var(--col); margin: 0 auto;
     min-height: 100svh;
-    display: flex; flex-direction: column; align-items: center;
-    padding-top: max(74px, env(safe-area-inset-top));
-    visibility: hidden;         /* shown once the person's details are filled in */
+    display: flex; flex-direction: column;
+    padding: max(22px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) 0 max(24px, env(safe-area-inset-left));
+    visibility: hidden;            /* shown once the person's details are filled in */
   }
   .ready .card { visibility: visible; }
 
-  .eyebrow {
-    font-size: 10.5px; font-weight: 300;
-    letter-spacing: .36em; text-indent: .36em;
-    color: #d6dde3; text-transform: uppercase;
+  /* ── Agency lockup ─────────────────────────────── */
+  .lockup {
+    align-self: center;
+    display: inline-flex; align-items: center; gap: 10px;
+    font-size: 13.5px; font-weight: 500; letter-spacing: .06em;
+    color: rgba(237, 242, 244, .82);
   }
+  .lockup svg { width: 22px; height: 22px; flex: none; }
 
-  /* ── Orbital hero ─────────────────────────────── */
-  .hero { position: relative; width: 100%; height: 196px; margin-top: 14px; }
-  .hero svg.orbits { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-  .avatar {
+  /* ── Orrery ────────────────────────────────────── */
+  .orrery {
+    position: relative; width: calc(100% + 48px); margin: 4px -24px 0;
+    aspect-ratio: 400 / 262;
+    touch-action: pan-y;           /* sideways drag spins the orbits; vertical scroll stays native */
+    user-select: none; -webkit-user-select: none;
+    cursor: grab;
+  }
+  .orrery.dragging { cursor: grabbing; }
+  .orrery svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .orrery .front { pointer-events: none; }
+  .portrait {
     position: absolute; left: 50%; top: 50%;
-    width: 168px; height: 168px; translate: -50% -50%;
-    border-radius: 50%;
-    border: 3px solid var(--cyan);
-    box-shadow: 0 0 14px rgba(58, 211, 242, .75), 0 0 34px rgba(58, 211, 242, .3), inset 0 0 10px rgba(58, 211, 242, .35);
-    overflow: hidden; background: #9aa3ab;
+    width: 34%; aspect-ratio: 1; translate: -50% -50%;
+    border-radius: 50%; overflow: hidden;
+    background: #14243a;
+    box-shadow: 0 18px 40px -12px rgba(0, 0, 0, .7);
   }
-  .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .avatar .initials {         /* shown when a person has no photo */
+  .portrait img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .portrait .initials {            /* shown when a person has no photo */
     display: grid; place-items: center; width: 100%; height: 100%;
-    background: radial-gradient(circle at 35% 30%, #1b3a4a, #08141c 75%);
-    font: 800 58px/1 "Plus Jakarta Sans", sans-serif; letter-spacing: -.02em;
-    color: var(--ink); text-shadow: 0 0 18px rgba(58, 211, 242, .55);
+    background: radial-gradient(circle at 32% 28%, #1d3754, #0b1628 72%);
+    font: 500 clamp(40px, 12vw, 52px)/1 "Bodoni Moda", Didot, serif;
+    color: var(--porcelain);
   }
-  .orbit-line { fill: none; stroke: var(--cyan); stroke-linecap: round; }
-  .orbit-glow { fill: none; stroke: var(--cyan); stroke-opacity: .18; stroke-width: 4; }
-  .hero-stars .tw { animation: twinkle 3.2s ease-in-out infinite; }
-  @keyframes twinkle { 50% { opacity: .2; } }
 
-  /* ── Identity ─────────────────────────────────── */
+  .ticks { transform-box: view-box; transform-origin: 200px 150px; animation: turn 160s linear infinite; }
+  @keyframes turn { to { rotate: 360deg; } }
+  .arc { fill: none; stroke-linecap: round; }
+  .arc.brass { stroke: var(--brass); }
+  .arc.teal { stroke: var(--teal); }
+  .glint { animation: glint 4.6s ease-in-out infinite; }
+  @keyframes glint { 0%, 100% { opacity: .9; } 50% { opacity: .2; } }
+
+  /* ── Identity ──────────────────────────────────── */
   .name {
-    margin-top: 14px;
-    font-family: "Plus Jakarta Sans", sans-serif;
-    font-size: clamp(44px, 14vw, 60px); font-weight: 800;
-    letter-spacing: -.035em; line-height: 1;
-    text-shadow: 0 0 22px rgba(255, 255, 255, .18);
-    white-space: nowrap; text-align: center;
-    max-width: calc(100% - 32px);
+    margin-top: -2px;
+    font: 500 clamp(38px, 11.4vw, 50px)/1.04 "Bodoni Moda", Didot, serif;
+    font-optical-sizing: auto;
+    letter-spacing: -.01em;
+    text-align: center; text-wrap: balance;
   }
-  .title { margin-top: 4px; font-size: clamp(22px, 6.5vw, 27px); font-weight: 300; color: var(--muted); letter-spacing: .01em; }
-
-  /* ── Contact rows ─────────────────────────────── */
-  .contacts { list-style: none; width: calc(100% - 64px); margin-top: 22px; border-top: 1px solid var(--line); }
-  .contacts li { border-bottom: 1px solid var(--line); }
-  .contacts a {
-    display: flex; align-items: center; gap: clamp(16px, 5vw, 22px);
-    height: 66px; padding: 0 2px;
-    transition: background-color .2s ease;
+  .title {
+    margin: 12px auto 0; max-width: 30ch;
+    font-size: 16.5px; font-weight: 300; letter-spacing: .02em; line-height: 1.4;
+    color: var(--mist); text-align: center; text-wrap: balance;
   }
-  .contacts a:active { background: rgba(58, 211, 242, .06); }
-  .contacts .text { flex: 1; font-size: clamp(15px, 4.4vw, 19.5px); font-weight: 300; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .contacts .arrow { width: 24px; height: 24px; color: var(--cyan); flex: none; margin-right: 2px; transition: transform .2s ease; }
-  /* A long email may wrap onto a second line, but only before the "@" */
-  .contacts .text.email { white-space: normal; line-height: 1.25; }
-  .contacts .text.email .domain { white-space: nowrap; }
-  @media (hover: hover) { .contacts a:hover .arrow { transform: translate(2px, -2px); } }
 
-  .ring {
-    flex: none; display: grid; place-items: center;
-    width: 43px; height: 43px; border-radius: 50%;
-    border: 2px solid var(--cyan); color: var(--cyan);
-    box-shadow: 0 0 8px rgba(58, 211, 242, .35), inset 0 0 6px rgba(58, 211, 242, .18);
-  }
-  .ring svg { width: 24px; height: 24px; }
-  .ring .glyph { font-family: "Plus Jakarta Sans", sans-serif; font-weight: 800; font-size: 22px; letter-spacing: -.02em; line-height: 1; margin-top: -2px; }
-
-  /* ── Socials ─────────────────────────────────── */
-  .socials { display: flex; gap: 26px; margin-top: 21px; }
-  .socials .ring { width: 47px; height: 47px; transition: box-shadow .2s ease, transform .2s ease; }
-  .socials .ring svg { width: 26px; height: 26px; }
-  .socials .ring .glyph { font-size: 24px; }
-  @media (hover: hover) { .socials .ring:hover { transform: translateY(-2px); box-shadow: 0 0 16px rgba(58, 211, 242, .6); } }
-
-  /* ── Save contact ────────────────────────────── */
+  /* ── Actions ───────────────────────────────────── */
+  .actions { display: flex; gap: 12px; margin-top: 28px; }
   .save {
-    display: flex; align-items: center; justify-content: center; gap: 12px;
-    width: calc(100% - 64px); height: 56px; margin-top: 28px;
-    border: 2px solid var(--cyan); border-radius: 28px;
-    background: rgba(58, 211, 242, .1); color: var(--ink);
-    font: 400 18px/1 "Lexend", system-ui, sans-serif; letter-spacing: .04em;
-    box-shadow: 0 0 12px rgba(58, 211, 242, .35), inset 0 0 8px rgba(58, 211, 242, .18);
-    cursor: pointer; -webkit-tap-highlight-color: transparent;
-    transition: background-color .2s ease, box-shadow .2s ease, transform .1s ease;
+    position: relative; overflow: hidden; flex: 1;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    height: 56px; border-radius: 28px;
+    background: var(--teal); color: #06121f;
+    font-size: 16.5px; font-weight: 500; letter-spacing: .02em;
+    box-shadow: 0 10px 30px -10px rgba(103, 200, 211, .55), inset 0 1px 0 rgba(255, 255, 255, .35);
+    transition: transform .16s var(--ease-out), box-shadow .3s ease;
   }
-  .save svg { width: 24px; height: 24px; color: var(--cyan); flex: none; }
-  .save:active { transform: scale(.98); background: rgba(58, 211, 242, .18); }
-  @media (hover: hover) { .save:hover { box-shadow: 0 0 20px rgba(58, 211, 242, .6), inset 0 0 8px rgba(58, 211, 242, .25); } }
+  .save svg { width: 21px; height: 21px; flex: none; }
+  .save::after {                   /* one sheen across the button after the page settles */
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .55) 50%, transparent 65%);
+    translate: -110% 0;
+  }
+  .ready .save::after { animation: sheen 1.1s var(--ease-io) 2.1s 1 forwards; }
+  @keyframes sheen { to { translate: 110% 0; } }
+  .save:active { transform: scale(.97); }
+  .share {
+    flex: none; display: grid; place-items: center;
+    width: 56px; height: 56px; border-radius: 50%;
+    border: 1px solid rgba(237, 242, 244, .22);
+    color: var(--porcelain);
+    transition: transform .16s var(--ease-out), background-color .2s ease, border-color .2s ease;
+  }
+  .share svg { width: 21px; height: 21px; }
+  .share:active { transform: scale(.94); background: rgba(237, 242, 244, .08); }
+  @media (hover: hover) {
+    .save:hover { box-shadow: 0 14px 36px -10px rgba(103, 200, 211, .75), inset 0 1px 0 rgba(255, 255, 255, .35); }
+    .share:hover { border-color: rgba(237, 242, 244, .45); }
+  }
 
-  /* ── Planet horizon + footer ──────────────────── */
-  .horizon {
+  /* ── Contact rows ──────────────────────────────── */
+  .rows { list-style: none; margin-top: 30px; border-top: 1px solid var(--hair); }
+  .rows li { border-bottom: 1px solid var(--hair); }
+  .rows a {
     position: relative;
-    width: 100vw; margin-left: calc(50% - 50vw); margin-right: calc(50% - 50vw);
-    margin-top: -20px; padding: 78px 0 max(28px, env(safe-area-inset-bottom));
-    display: flex; flex-direction: column; align-items: center;
-    flex: 1;
-    overflow: clip;             /* the sphere is huge: cut it off so the page ends after the slogan */
+    display: flex; align-items: center; gap: 16px;
+    min-height: 74px; padding: 12px 6px 12px 0;
   }
-  .horizon::before {
-    content: ""; position: absolute; z-index: -1;
-    left: 50%; top: 30px; translate: -50% 0;
-    width: 1240px; height: 1240px; border-radius: 50%;
-    background:
-      radial-gradient(closest-side at 50% 50%, rgba(3, 7, 11, .8) 90%, rgba(10, 40, 55, .8) 97.5%, rgba(45, 130, 160, .9) 99.6%, #9becff 100%);
-    box-shadow:
-      0 -1px 10px rgba(120, 225, 255, .55),
-      0 -4px 40px rgba(58, 190, 230, .25),
-      inset 0 2px 1px rgba(200, 245, 255, .7),
-      inset 0 10px 30px rgba(58, 190, 230, .28);
+  .rows a::before {                /* press highlight */
+    content: ""; position: absolute; inset: 0 -12px; border-radius: 14px;
+    background: rgba(103, 200, 211, .07); opacity: 0; transition: opacity .25s ease;
   }
-  .horizon::after {           /* bright highlight at the top of the arc */
-    content: ""; position: absolute; z-index: -1;
-    left: 50%; top: 16px; translate: -50% 0;
-    width: 260px; height: 30px; border-radius: 50%;
-    background: radial-gradient(closest-side, rgba(220, 250, 255, .55), rgba(120, 220, 255, .18) 55%, transparent);
-    filter: blur(2px);
+  .rows a:active::before { opacity: 1; transition-duration: 0s; }
+  .icon {
+    position: relative; flex: none; display: grid; place-items: center;
+    width: 46px; height: 46px; border-radius: 50%;
+    border: 1px solid rgba(103, 200, 211, .38); color: var(--teal);
+    transition: background-color .25s ease, color .25s ease, border-color .25s ease;
   }
-  .agency { font-size: 20px; font-weight: 500; letter-spacing: .01em; }
-  .slogan { display: block; width: 250px; height: auto; margin-top: 16px; }
+  .icon svg { width: 20px; height: 20px; }
+  .icon .glyph { font-weight: 500; font-size: 17px; line-height: 1; letter-spacing: -.01em; margin-top: -1px; }
+  .rows a:active .icon { background: var(--teal); color: #06121f; border-color: var(--teal); }
+  .text { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .label { font-size: 13px; font-weight: 400; color: var(--mist); letter-spacing: .02em; }
+  .value { font-size: 17px; font-weight: 400; letter-spacing: .01em; line-height: 1.3; overflow-wrap: anywhere; }
+  .value .domain { white-space: nowrap; }
+  .go {
+    position: relative; flex: none; width: 18px; height: 18px; color: var(--mist);
+    opacity: .7; transition: transform .25s var(--ease-out), color .25s ease, opacity .25s ease;
+  }
+  @media (hover: hover) {
+    .rows a:hover::before { opacity: .6; }
+    .rows a:hover .go { transform: translate(2px, -2px); color: var(--teal); opacity: 1; }
+    .rows a:hover .icon { border-color: var(--teal); }
+  }
+
+  .socials { display: flex; justify-content: center; gap: 14px; margin-top: 26px; }
+  .socials a {
+    display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%;
+    border: 1px solid rgba(103, 200, 211, .38); color: var(--teal);
+    transition: background-color .2s ease, color .2s ease;
+  }
+  .socials svg { width: 20px; height: 20px; }
+  .socials a:active { background: var(--teal); color: #06121f; }
+
+  /* ── Sign-off ──────────────────────────────────── */
+  .signoff {
+    position: relative; flex: 1;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+    margin-top: 44px; padding: 64px 0 max(30px, env(safe-area-inset-bottom));
+  }
+  .signoff .horizon { position: absolute; left: -24px; right: -24px; top: 0; width: calc(100% + 48px); height: 60px; overflow: visible; }
+  .slogan { display: block; width: 214px; height: auto; }
+  .agency { margin-top: 14px; font-size: 13px; color: var(--mist); letter-spacing: .04em; }
+  /* ── Intro: two planets land in the logo, and its full stop becomes the portrait ── */
+  .intro { display: none; }
+  .intro-on body { overflow: hidden; }
+  .intro-on .intro {
+    display: block; position: fixed; inset: 0; z-index: 0;   /* over the sky, under the card */
+    touch-action: none; cursor: pointer;
+  }
+  .intro .mark {
+    position: absolute; left: 50%; top: 46%; translate: -50% -50%;
+    width: min(76vw, 330px); height: auto; overflow: visible;
+  }
+  .intro .ltr, .intro .tag { fill: var(--porcelain); transform-box: fill-box; }
+  .intro .ltr { transform: translateY(112%); }
+  .intro .tag { opacity: 0; }
+  .intro .orbit { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .intro .orbit ellipse { fill: none; stroke: var(--teal); stroke-width: 1.2; opacity: 0; }
+  .intro .dot {
+    position: absolute; left: 0; top: 0; border-radius: 50%;
+    background: var(--teal); opacity: 0; will-change: transform;
+  }
+  .intro .dot::before {           /* the glow it has as a planet, lost when it lands in the logo */
+    content: ""; position: absolute; inset: -80%; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(103, 200, 211, .5), rgba(103, 200, 211, .12) 55%, transparent);
+    transition: opacity .6s ease;
+  }
+  .intro .dot.landed::before { opacity: 0; }
+  .intro .ripple {
+    position: absolute; left: 0; top: 0; border-radius: 50%;
+    border: 1.5px solid var(--teal); pointer-events: none;
+  }
+
+
+  /* ── Toast ─────────────────────────────────────── */
+  .toast {
+    position: fixed; left: 50%; bottom: max(24px, calc(env(safe-area-inset-bottom) + 12px)); z-index: 5;
+    translate: -50% 16px; opacity: 0; pointer-events: none;
+    padding: 12px 20px; border-radius: 999px;
+    background: rgba(237, 242, 244, .96); color: #06121f;
+    font-size: 15px; font-weight: 500;
+    box-shadow: 0 12px 30px -8px rgba(0, 0, 0, .6);
+    transition: opacity .3s ease, translate .4s var(--ease-out);
+  }
+  .toast.show { opacity: 1; translate: -50% 0; }
+
+  /* ── The opening: orbits draw, the portrait opens, the details settle ── */
+  .anim .arc { stroke-dasharray: 1 1; stroke-dashoffset: 1; }
+  .anim.ready .arc { animation: draw 1.5s var(--ease-io) .1s forwards; }
+  .anim.ready .arc.late { animation-delay: .35s; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .anim .ticks-wrap { opacity: 0; }
+  .anim.ready .ticks-wrap { animation: fade 1.2s ease .2s forwards; }
+  .anim .portrait { clip-path: circle(0% at 50% 50%); }
+  .anim.ready .portrait { animation: iris 1.1s var(--ease-out) .3s forwards; }
+  .anim .portrait > * { scale: 1.14; }
+  .anim.ready .portrait > * { animation: settle 1.6s var(--ease-out) .3s forwards; }
+  .anim .rise { opacity: 0; translate: 0 14px; }
+  .anim.ready .rise { animation: rise .9s var(--ease-out) forwards; animation-delay: calc(.75s + var(--i, 0) * 90ms); }
+  .anim .lockup { opacity: 0; }
+  .anim.ready .lockup { animation: fade 1s ease .1s forwards; }
+  @keyframes fade { to { opacity: 1; } }
+  @keyframes iris { to { clip-path: circle(50% at 50% 50%); } }
+  @keyframes settle { to { scale: 1; } }
+  @keyframes rise { to { opacity: 1; translate: 0 0; } }
 
   @media (prefers-reduced-motion: reduce) {
-    .hero-stars .tw { animation: none; }
+    .ticks, .glint { animation: none; }
+    .ready .save::after { animation: none; }
   }
 </style>
 </head>
 <body>
-<canvas id="stars" aria-hidden="true"></canvas>
+<canvas id="sky" aria-hidden="true"></canvas>
+
+<div class="intro" id="intro" aria-hidden="true">
+  <svg class="orbit"><ellipse pathLength="1"/></svg>
+    <svg class="mark" id="mark" viewBox="0 0 353 119" aria-hidden="true">
+      <defs><clipPath id="baseline"><rect x="-10" y="-30" width="380" height="126"/></clipPath></defs>
+      <g clip-path="url(#baseline)">
+        <path class="ltr" d="M31.74 95.58C12.94 94.03 0.2 80.38 0.2 61.8C0.2 49.95 5.47 39.63 14.65 33.52C23.34 27.73 35.12 26.18 45.13 29.5C55.93 33.09 63.97 42.34 66.3 53.88C67.22 58.42 67.34 64.29 66.6 68.2C66.49 68.78 66.4 69.29 66.4 69.33C66.4 69.37 56.13 69.4 43.58 69.4L20.76 69.4L20.89 69.95C21.12 70.9 22.52 73.06 23.62 74.18C26.1 76.71 29.32 78.02 33.93 78.38C39.17 78.78 43.87 77.49 47.24 74.72L48.54 73.64L56.02 77.94C60.13 80.3 63.58 82.31 63.68 82.41C64.04 82.75 61.28 85.98 58.93 87.97C51.89 93.93 42.74 96.49 31.74 95.58ZM47.72 54.45C47.49 53.45 46.03 50.72 45.2 49.71C43.37 47.52 41.12 46.16 37.97 45.37C35.73 44.8 31.43 44.92 29.3 45.6C25.47 46.82 22.94 49 21.28 52.5C20.92 53.27 20.56 54.15 20.49 54.45L20.36 55L34.1 55L47.84 55L47.72 54.45Z"/>
+        <path class="ltr" d="M71.6 47L71.6 0L81.3 0L91 0L91 47L91 94L81.3 94L71.6 94L71.6 47Z"/>
+        <path class="ltr" d="M124.4 95.28C108.32 92.94 97.22 81.51 95.61 65.63C94.51 54.76 97.91 44.67 105.09 37.49C111.78 30.8 120.71 27.47 130.9 27.87C139.87 28.21 147.04 31.36 153.04 37.57C159.66 44.41 163.02 54.33 162.21 64.61C162.09 66.15 161.9 67.86 161.78 68.41L161.57 69.4L138.78 69.4C122.01 69.4 116 69.46 116 69.63C116 70.26 117.42 72.58 118.53 73.79C120.74 76.18 123.17 77.42 126.99 78.12L128.8 78.45L128.8 87.03L128.8 95.6L127.55 95.58C126.86 95.57 125.45 95.43 124.4 95.28ZM142.91 54.45C142.65 53.37 141.39 50.96 140.48 49.79C138.74 47.58 136.06 45.99 132.94 45.3C131.02 44.88 126.76 44.97 124.9 45.48C121.3 46.46 118.17 49.01 116.64 52.2C116.19 53.14 115.76 54.15 115.69 54.45L115.56 55L129.3 55L143.04 55L142.91 54.45Z"/>
+        <path class="ltr" d="M166.8 61.8L166.8 29.6L176.5 29.6L186.2 29.6L186.2 32.51L186.2 35.41L187.43 34.1C191.16 30.12 197.4 27.8 204.44 27.8C216.32 27.8 225.52 35.38 227.88 47.11C228.54 50.44 228.6 52.35 228.6 73.15L228.6 94L218.9 94L209.2 94L209.2 74.53C209.2 55.94 209.18 55 208.81 53.55C208.29 51.52 207.63 50.27 206.31 48.85C204.4 46.78 201.4 45.6 198.06 45.6C193.25 45.6 189.44 47.75 187.7 51.43C186.22 54.58 186.31 53.12 186.25 74.65L186.19 94L176.49 94L166.8 94L166.8 61.8Z"/>
+        <path class="ltr" d="M262.62 95.59C250.81 94.25 240.92 87.45 235.74 77.08C232.03 69.67 231.21 60.67 233.49 52.33C235.06 46.57 238.67 40.68 243.07 36.7C247.48 32.7 253.51 29.63 259.1 28.53C264.03 27.55 268.57 27.55 273.5 28.53C279.09 29.63 285.12 32.7 289.53 36.7C294.42 41.12 298.14 47.57 299.58 54.1C300.77 59.52 300.63 65.68 299.2 70.98C297.53 77.13 293.76 83.21 289.13 87.23C284.38 91.35 278.48 94.17 272.49 95.2C269.72 95.68 265.05 95.86 262.62 95.59ZM270.4 76.39C273.11 75.64 274.7 74.72 276.71 72.71C279.36 70.05 280.59 67.42 280.98 63.55C281.76 55.71 277.59 49.21 270.49 47.16C268.22 46.51 264.38 46.51 262.11 47.16C257.2 48.58 253.79 51.92 252.2 56.9C251.51 59.05 251.41 63.28 251.98 65.7C252.67 68.57 253.78 70.59 255.79 72.62C256.73 73.56 258 74.61 258.6 74.95C259.93 75.7 262.4 76.55 263.96 76.8C265.62 77.06 268.67 76.87 270.4 76.39Z"/>
+        <path class="ltr" d="M305 61.8L305 29.6L314.6 29.6L324.2 29.6L324.21 35.15L324.21 40.7L324.79 39.36C325.6 37.49 326.64 35.93 328.08 34.43C331.37 31 336.46 28.74 341.55 28.46L343.6 28.34L343.6 39.22L343.6 50.1L340.15 50.11C337.25 50.13 336.45 50.2 335.11 50.57C329.07 52.23 325.34 56.29 324.41 62.2C324.28 63 324.2 69.32 324.2 78.75L324.2 94L314.6 94L305 94L305 61.8Z"/>
+      </g>
+      <path class="tag" d="M22.4 111.5L22.4 107.8L22.9 107.8C23.27 107.8 23.4 107.91 23.4 108.21L23.4 108.63L23.92 108.22C24.95 107.41 26.69 107.5 27.5 108.4C27.85 108.79 27.86 108.78 28.43 108.3C29.65 107.28 31.69 107.51 32.54 108.78C32.97 109.41 33 109.67 33 112.33L33 115.2L32.5 115.2L32 115.2L32 112.48L32 109.77L31.39 109.16C30.87 108.64 30.68 108.57 30.05 108.67C29.65 108.73 29.09 109.02 28.81 109.3C28.32 109.79 28.3 109.92 28.23 112.5C28.17 115.18 28.17 115.2 27.7 115.2C27.23 115.2 27.23 115.19 27.17 112.38L27.1 109.56L26.52 109.06C25.74 108.4 24.73 108.53 23.95 109.4C23.41 110 23.4 110.05 23.4 112.6L23.4 115.2L22.9 115.2L22.4 115.2L22.4 111.5Z"/>
+      <path class="tag" d="M48.3 114.91C46.86 114.05 46.14 112.15 46.61 110.46C47.33 107.91 50.61 106.77 52.48 108.41C52.85 108.74 53.21 109 53.28 109C53.34 109 53.4 108.73 53.4 108.4C53.4 107.89 53.48 107.8 53.9 107.8L54.4 107.8L54.4 111.5L54.4 115.2L53.9 115.2C53.5 115.2 53.4 115.1 53.4 114.7C53.4 114.13 53.17 114.06 52.79 114.51C51.95 115.52 49.65 115.73 48.3 114.91ZM51.85 114.07C53.97 112.99 53.58 109.55 51.25 108.78C49.16 108.09 47 110.17 47.58 112.32C48.08 114.19 50.04 114.99 51.85 114.07Z"/>
+      <path class="tag" d="M68.4 111.5L68.4 107.8L68.9 107.8C69.27 107.8 69.4 107.91 69.4 108.21L69.4 108.63L69.98 108.21C70.3 107.99 70.8 107.8 71.09 107.8C71.9 107.8 71.72 108.62 70.86 108.84C69.62 109.16 69.4 109.73 69.4 112.63L69.4 115.2L68.9 115.2L68.4 115.2L68.4 111.5Z"/>
+      <path class="tag" d="M85 110L85 104.8L85.5 104.8L86 104.8L86 107.92L86 111.04L87.73 109.42C89.23 108.01 89.55 107.8 90.18 107.8L90.9 107.81L88.97 109.61L87.03 111.41L88.97 113.3L90.9 115.19L90.23 115.19C89.67 115.2 89.29 114.95 87.83 113.58L86.1 111.96L86.04 113.58C85.99 115.15 85.97 115.2 85.49 115.2L85 115.2L85 110Z"/>
+      <path class="tag" d="M104.95 114.99C102.8 113.85 102.39 110.57 104.18 108.78C106.51 106.45 110.6 108.03 110.6 111.26L110.6 112L107.4 112C104.47 112 104.2 112.03 104.2 112.36C104.2 112.75 104.71 113.56 105.19 113.95C106.21 114.76 108.01 114.65 108.98 113.72C109.43 113.3 109.55 113.26 109.85 113.49C110.35 113.86 110.11 114.32 109.11 114.91C108.02 115.55 106.08 115.58 104.95 114.99ZM109.6 110.95C109.6 110.02 107.98 108.6 106.93 108.6C105.68 108.6 104.2 109.78 104.2 110.78C104.2 111.19 104.29 111.2 106.9 111.2C108.93 111.2 109.6 111.14 109.6 110.95Z"/>
+      <path class="tag" d="M125.7 115.17C124.87 114.72 124.8 114.42 124.8 111.56L124.8 108.8L124 108.8C123.28 108.8 123.2 108.75 123.2 108.3C123.2 107.85 123.28 107.8 124 107.8L124.8 107.8L124.8 106.92C124.8 106.3 124.89 106.01 125.12 105.92C125.71 105.69 125.8 105.8 125.8 106.8L125.8 107.8L126.8 107.8C127.73 107.8 127.8 107.83 127.8 108.3C127.8 108.77 127.73 108.8 126.8 108.8L125.8 108.8L125.8 111.36C125.8 113.08 125.88 114 126.04 114.16C126.17 114.29 126.62 114.4 127.04 114.4C127.72 114.4 127.8 114.45 127.8 114.9C127.8 115.36 127.72 115.4 126.95 115.39C126.48 115.39 125.92 115.29 125.7 115.17Z"/>
+      <path class="tag" d="M141.34 106.08C140.85 105.58 141.51 104.68 142.2 104.9C142.84 105.1 142.68 106.08 141.99 106.16C141.71 106.19 141.42 106.15 141.34 106.08ZM141.4 111.5L141.4 107.8L141.9 107.8L142.4 107.8L142.4 111.5L142.4 115.2L141.9 115.2L141.4 115.2L141.4 111.5Z"/>
+      <path class="tag" d="M156.4 111.5L156.4 107.8L156.9 107.8C157.31 107.8 157.4 107.9 157.4 108.33L157.4 108.87L157.85 108.45C158.81 107.55 160.01 107.39 161.32 107.98C162.58 108.55 162.8 109.22 162.8 112.48L162.8 115.2L162.3 115.2L161.8 115.2L161.8 112.51C161.8 109.96 161.78 109.79 161.32 109.26C160.91 108.79 160.68 108.7 159.84 108.7C157.97 108.7 157.4 109.71 157.4 112.99L157.4 115.2L156.9 115.2L156.4 115.2L156.4 111.5Z"/>
+      <path class="tag" d="M178.12 117.96C177.69 117.71 177.21 117.3 177.06 117.06C176.8 116.67 176.81 116.61 177.22 116.39C177.59 116.19 177.71 116.21 177.98 116.55C178.46 117.16 179.12 117.42 180.16 117.43C182.02 117.44 183 116.61 183 115.04L183 114.13L182.55 114.54C181.8 115.22 181.28 115.4 180.05 115.4C178.4 115.4 177.25 114.66 176.61 113.19C174.99 109.41 179.31 105.93 182.41 108.53L183 109.04L183 108.42C183 107.89 183.07 107.8 183.5 107.8L184 107.8L184 111.97C184 115.97 183.98 116.17 183.55 116.8C182.74 117.99 182.14 118.29 180.44 118.36C179.13 118.41 178.78 118.35 178.12 117.96ZM181.66 114.07C183.39 113.18 183.44 110.22 181.73 109.1C180.33 108.19 178.35 108.75 177.61 110.28C177.13 111.27 177.1 111.78 177.47 112.66C178.2 114.37 179.93 114.95 181.66 114.07Z"/>
+      <path class="tag" d="M215.5 115.12C214.75 114.78 213.89 113.88 213.61 113.14C213.5 112.83 213.4 112.07 213.4 111.45C213.4 109.24 214.96 107.71 217.24 107.71C218.2 107.71 218.52 107.81 219.29 108.35L220.2 108.99L220.2 108.4C220.2 107.89 220.28 107.8 220.7 107.8L221.2 107.8L221.2 111.5L221.2 115.2L220.7 115.2C220.27 115.2 220.2 115.11 220.2 114.56L220.2 113.93L219.65 114.44C219.35 114.72 218.9 115.05 218.66 115.18C218.07 115.48 216.24 115.45 215.5 115.12ZM218.46 114.22C219.14 113.96 219.96 112.91 220.11 112.11C220.37 110.73 219.45 109.25 218.07 108.79C215.66 108 213.5 110.68 214.69 112.98C215.06 113.69 215.42 113.98 216.35 114.32C217.09 114.59 217.53 114.57 218.46 114.22Z"/>
+      <path class="tag" d="M236.66 117.99C236.2 117.76 235.69 117.36 235.51 117.09C235.22 116.64 235.23 116.6 235.62 116.39C235.97 116.2 236.13 116.25 236.57 116.67C237.5 117.56 239.27 117.71 240.57 117.02C241.14 116.71 241.6 115.66 241.6 114.67L241.6 113.92L241.19 114.36C240.44 115.17 239.63 115.45 238.28 115.36C237.24 115.3 236.88 115.17 236.28 114.69C235.23 113.83 234.8 112.93 234.8 111.54C234.8 110.19 235.11 109.5 236.09 108.64C237.46 107.43 239.31 107.34 240.79 108.42L241.6 109L241.6 108.4C241.6 107.89 241.68 107.8 242.1 107.8L242.6 107.8L242.6 111.76C242.6 115.46 242.57 115.77 242.15 116.61C241.52 117.85 240.5 118.39 238.8 118.4C237.88 118.4 237.25 118.28 236.66 117.99ZM240.19 114.02C241.5 113.09 241.87 111.77 241.23 110.32C240.89 109.55 240.65 109.31 239.88 108.97C238.39 108.31 237.01 108.72 236.19 110.06C235.52 111.16 235.76 113.02 236.68 113.79C237.66 114.59 239.24 114.7 240.19 114.02Z"/>
+      <path class="tag" d="M258.3 115.12C257.55 114.78 256.69 113.88 256.41 113.14C256.04 112.15 256.15 110.55 256.67 109.58C257.73 107.57 260.63 107.04 262.4 108.53C263.18 109.18 263.52 109.85 263.7 111.05L263.85 112L260.52 112C256.89 112 256.9 112 257.59 113.14C258.51 114.64 260.87 114.95 262.09 113.72C262.45 113.37 262.63 113.32 262.97 113.47C263.21 113.57 263.4 113.72 263.4 113.79C263.4 114.05 262.29 114.98 261.74 115.19C260.96 115.48 259.03 115.44 258.3 115.12ZM262.6 110.83C262.6 110.19 261.73 109.13 260.96 108.83C260.49 108.66 259.95 108.6 259.49 108.69C258.63 108.85 257.46 109.88 257.29 110.65L257.16 111.2L259.88 111.2C262.39 111.2 262.6 111.17 262.6 110.83Z"/>
+      <path class="tag" d="M277.2 111.5L277.2 107.8L277.7 107.8C278.11 107.8 278.2 107.9 278.2 108.33L278.2 108.87L278.65 108.45C279.61 107.55 280.81 107.39 282.12 107.98C283.38 108.55 283.6 109.22 283.6 112.48L283.6 115.2L283.1 115.2L282.6 115.2L282.6 112.51C282.6 109.96 282.58 109.79 282.12 109.26C281.71 108.79 281.48 108.7 280.64 108.7C278.77 108.7 278.2 109.71 278.2 112.99L278.2 115.2L277.7 115.2L277.2 115.2L277.2 111.5Z"/>
+      <path class="tag" d="M298.86 114.91C297.61 114.14 297.1 113.18 297.11 111.6C297.11 110.03 297.5 109.22 298.62 108.41C300.14 107.31 302.27 107.43 303.54 108.7C304.3 109.46 304.36 109.72 303.79 109.9C303.5 110 303.27 109.89 302.98 109.52C302.41 108.8 301.22 108.47 300.23 108.77C298.1 109.41 297.38 111.85 298.83 113.5C299.94 114.77 301.87 114.81 303.01 113.59C303.48 113.09 303.59 113.05 303.91 113.28C304.38 113.62 304.2 114.02 303.28 114.73C302.65 115.21 302.32 115.31 301.12 115.36C299.89 115.41 299.59 115.35 298.86 114.91Z"/>
+      <path class="tag" d="M317.8 117.84C317.8 117.61 318.05 117.39 318.49 117.23C319.13 117 320 115.96 320 115.43C320 115.31 319.28 113.59 318.4 111.6C317.52 109.61 316.8 107.94 316.8 107.88C316.8 107.82 317.04 107.8 317.33 107.84C317.8 107.89 318 108.21 319.17 110.85C319.89 112.47 320.53 113.8 320.59 113.8C320.65 113.8 321.2 112.47 321.82 110.85C322.85 108.15 322.99 107.89 323.47 107.84C323.76 107.8 324 107.85 324 107.94C324 108.27 320.76 116.32 320.37 116.95C319.69 118.05 317.8 118.7 317.8 117.84Z"/>
+    </svg>
+  <i class="dot"></i><i class="dot"></i>
+</div>
 
 <main class="card">
-  <p class="eyebrow">Elenor Marketing Agency</p>
+  <p class="lockup">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="5.2" stroke="#edf2f4" stroke-width="1.3"/>
+      <ellipse cx="12" cy="12" rx="10.6" ry="3.6" transform="rotate(-18 12 12)" stroke="#67c8d3" stroke-width="1.1"/>
+      <circle cx="21.4" cy="9.4" r="1.6" fill="#c9a46a"/>
+    </svg>
+    Elenor Marketing Agency
+  </p>
 
-  <div class="hero" aria-hidden="false">
-    <svg class="orbits" viewBox="0 0 430 196" preserveAspectRatio="none" aria-hidden="true">
+  <div class="orrery" id="orrery">
+    <svg class="back" viewBox="0 19 400 262" aria-hidden="true">
       <defs>
-        <radialGradient id="moon" cx=".35" cy=".35" r=".7">
-          <stop offset="0" stop-color="#f2f4f6"/>
-          <stop offset=".6" stop-color="#8b949c"/>
-          <stop offset="1" stop-color="#2e353c"/>
+        <radialGradient id="aura" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stop-color="#67c8d3" stop-opacity=".26"/>
+          <stop offset=".55" stop-color="#67c8d3" stop-opacity=".07"/>
+          <stop offset="1" stop-color="#67c8d3" stop-opacity="0"/>
         </radialGradient>
-        <!-- centre (215,100), rx 192, ry 56, rotated +8deg -->
-        <path id="orbit2" d="M 24.87 73.28 A 192 56 8 0 1 405.13 126.72 A 192 56 8 0 1 24.87 73.28 Z"/>
+        <radialGradient id="planet" cx=".34" cy=".3" r=".75">
+          <stop offset="0" stop-color="#fbe9c6"/>
+          <stop offset=".45" stop-color="#c9a46a"/>
+          <stop offset="1" stop-color="#4a3618"/>
+        </radialGradient>
+        <radialGradient id="planet-halo" cx="50%" cy="50%" r="50%">
+          <stop offset=".4" stop-color="#c9a46a" stop-opacity=".35"/>
+          <stop offset="1" stop-color="#c9a46a" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="moon" cx=".34" cy=".3" r=".75">
+          <stop offset="0" stop-color="#e9fbfd"/>
+          <stop offset=".5" stop-color="#67c8d3"/>
+          <stop offset="1" stop-color="#1c4c57"/>
+        </radialGradient>
+        <radialGradient id="moon-halo" cx="50%" cy="50%" r="50%">
+          <stop offset=".4" stop-color="#67c8d3" stop-opacity=".35"/>
+          <stop offset="1" stop-color="#67c8d3" stop-opacity="0"/>
+        </radialGradient>
       </defs>
-      <g class="hero-stars"></g>
-      <use href="#orbit2" class="orbit-glow" vector-effect="non-scaling-stroke"/>
-      <use href="#orbit2" class="orbit-line" stroke-opacity=".75" stroke-width="1.1" vector-effect="non-scaling-stroke"/>
-      <circle r="3.6" fill="url(#moon)"><animateMotion dur="80s" repeatCount="indefinite" begin="-15s" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#orbit2"/></animateMotion></circle>
-      <circle r="4.5" fill="url(#moon)"><animateMotion dur="80s" repeatCount="indefinite" begin="-55s" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#orbit2"/></animateMotion></circle>
+      <circle cx="200" cy="150" r="128" fill="url(#aura)"/>
+      <g class="ticks-wrap">
+        <g class="ticks">
+          <!-- instrument dial: 120 fine ticks, 12 long ones, and a brass index -->
+          <circle cx="200" cy="150" r="90" fill="none" stroke="#edf2f4" stroke-opacity=".28" stroke-width="5" stroke-dasharray=".7 4.012"/>
+          <circle cx="200" cy="150" r="91.5" fill="none" stroke="#edf2f4" stroke-opacity=".55" stroke-width="8" stroke-dasharray="1 46.91"/>
+          <circle cx="200" cy="150" r="97" fill="none" stroke="#edf2f4" stroke-opacity=".12" stroke-width=".6"/>
+          <circle cx="200" cy="53" r="2.2" fill="#c9a46a"/>
+        </g>
+      </g>
+      <circle cx="200" cy="150" r="74.5" fill="none" stroke="#c9a46a" stroke-opacity=".55" stroke-width=".8"/>
+      <g id="orbit-0-back"></g>
+      <g id="orbit-1-back"></g>
+      <g fill="#edf2f4">
+        <path class="glint" d="M44 70l1.1 3.4 3.4 1.1-3.4 1.1L44 79l-1.1-3.4-3.4-1.1 3.4-1.1z"/>
+        <path class="glint" style="animation-delay:-1.8s" d="M352 44l.9 2.7 2.7.9-2.7.9-.9 2.7-.9-2.7-2.7-.9 2.7-.9z"/>
+        <path class="glint" style="animation-delay:-3.1s" d="M360 236l.8 2.4 2.4.8-2.4.8-.8 2.4-.8-2.4-2.4-.8 2.4-.8z"/>
+        <circle class="glint" style="animation-delay:-2.4s" cx="70" cy="232" r="1.2"/>
+      </g>
     </svg>
 
-    <div class="avatar"><img alt="" data-field="avatar"></div>
+    <div class="portrait"><img alt="" data-field="avatar" draggable="false"></div>
+
+    <svg class="front" viewBox="0 19 400 262" aria-hidden="true">
+      <g id="orbit-0-front"></g>
+      <g id="orbit-1-front"></g>
+    </svg>
   </div>
 
-  <h1 class="name" data-field="name"></h1>
-  <p class="title" data-field="title"></p>
+  <h1 class="name rise" style="--i:0" data-field="name"></h1>
+  <p class="title rise" style="--i:1" data-field="title"></p>
 
-  <ul class="contacts">
+  <div class="actions rise" style="--i:2">
+    <button class="save" type="button" id="save-contact">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9.5" cy="8" r="3.8"/><path d="M2.8 20.5a6.8 6.8 0 0 1 13.4 0M19 8.5v6M16 11.5h6"/></svg>
+      Save contact
+    </button>
+    <button class="share" type="button" id="share" aria-label="Share this card">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M8 11.5H6.5a2 2 0 0 0-2 2v5.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-5.5a2 2 0 0 0-2-2H16"/></svg>
+    </button>
+  </div>
+
+  <ul class="rows rise" style="--i:3">
     <li><a data-link="phone" href="#">
-      <span class="ring"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.2 15.2 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg></span>
-      <span class="text" data-field="phoneLabel"></span>
-      <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M8 5h11v11"/></svg>
+      <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M5 3.8h3.2l1.6 4.1-2.1 1.4a11.6 11.6 0 0 0 7 7l1.4-2.1 4.1 1.6V19a1.6 1.6 0 0 1-1.6 1.6A15.4 15.4 0 0 1 3.4 5.4 1.6 1.6 0 0 1 5 3.8z"/></svg></span>
+      <span class="text"><span class="label">Call</span><span class="value" data-field="phoneLabel"></span></span>
+      <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
     </a></li>
-    <li><a data-link="whatsappRow" href="#" target="_blank" rel="noopener" aria-label="WhatsApp">
-      <span class="ring"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2a9.9 9.9 0 0 0-8.5 14.98L2 22l5.17-1.5A9.9 9.9 0 1 0 12.04 2zm0 18.1a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.07.89.9-3-.2-.31a8.2 8.2 0 1 1 6.85 3.75zm4.5-6.14c-.25-.12-1.47-.72-1.7-.8-.23-.09-.39-.13-.56.12-.16.25-.64.8-.78.97-.15.16-.29.18-.54.06a6.7 6.7 0 0 1-3.34-2.92c-.25-.43.25-.4.72-1.34.08-.16.04-.3-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.4-.41-.56-.42h-.47a.9.9 0 0 0-.66.31 2.77 2.77 0 0 0-.86 2.06 4.8 4.8 0 0 0 1 2.55c.12.16 1.73 2.64 4.2 3.7 1.56.68 2.17.73 2.95.62.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.08.15-1.18-.06-.11-.23-.17-.48-.29z"/></svg></span>
-      <span class="text" data-field="whatsappLabel"></span>
-      <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M8 5h11v11"/></svg>
+    <li><a data-link="whatsapp" href="#" target="_blank" rel="noopener">
+      <span class="icon"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2a9.9 9.9 0 0 0-8.5 14.98L2 22l5.17-1.5A9.9 9.9 0 1 0 12.04 2zm0 18.1a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.07.89.9-3-.2-.31a8.2 8.2 0 1 1 6.85 3.75zm4.5-6.14c-.25-.12-1.47-.72-1.7-.8-.23-.09-.39-.13-.56.12-.16.25-.64.8-.78.97-.15.16-.29.18-.54.06a6.7 6.7 0 0 1-3.34-2.92c-.25-.43.25-.4.72-1.34.08-.16.04-.3-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.4-.41-.56-.42h-.47a.9.9 0 0 0-.66.31 2.77 2.77 0 0 0-.86 2.06 4.8 4.8 0 0 0 1 2.55c.12.16 1.73 2.64 4.2 3.7 1.56.68 2.17.73 2.95.62.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.08.15-1.18-.06-.11-.23-.17-.48-.29z"/></svg></span>
+      <span class="text"><span class="label">WhatsApp</span><span class="value" data-field="whatsappLabel"></span></span>
+      <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
     </a></li>
     <li><a data-link="email" href="#">
-      <span class="ring"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.8 6.5 8.2 6.3 8.2-6.3"/></svg></span>
-      <span class="text email" data-field="email"></span>
-      <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M8 5h11v11"/></svg>
+      <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m3.8 7 8.2 6 8.2-6"/></svg></span>
+      <span class="text"><span class="label">Email</span><span class="value" data-field="email"></span></span>
+      <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
     </a></li>
     <li><a data-link="linkedin" href="#" target="_blank" rel="noopener">
-      <span class="ring"><span class="glyph">in</span></span>
-      <span class="text" data-field="linkedinLabel"></span>
-      <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M8 5h11v11"/></svg>
+      <span class="icon"><span class="glyph">in</span></span>
+      <span class="text"><span class="label">LinkedIn</span><span class="value" data-field="linkedinLabel"></span></span>
+      <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
     </a></li>
     <li><a data-link="website" href="#" target="_blank" rel="noopener">
-      <span class="ring"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M4.5 7.5h15M4.5 16.5h15"/></svg></span>
-      <span class="text" data-field="websiteLabel"></span>
-      <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M8 5h11v11"/></svg>
+      <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="12" cy="12" r="8.8"/><ellipse cx="12" cy="12" rx="3.9" ry="8.8"/><path d="M3.2 12h17.6"/></svg></span>
+      <span class="text"><span class="label">Website</span><span class="value" data-field="websiteLabel"></span></span>
+      <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
     </a></li>
   </ul>
 
-  <nav class="socials" aria-label="Social profiles">
-    <a class="ring" data-link="whatsapp" href="#" target="_blank" rel="noopener" aria-label="WhatsApp">
-      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2a9.9 9.9 0 0 0-8.5 14.98L2 22l5.17-1.5A9.9 9.9 0 1 0 12.04 2zm0 18.1a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.07.89.9-3-.2-.31a8.2 8.2 0 1 1 6.85 3.75zm4.5-6.14c-.25-.12-1.47-.72-1.7-.8-.23-.09-.39-.13-.56.12-.16.25-.64.8-.78.97-.15.16-.29.18-.54.06a6.7 6.7 0 0 1-3.34-2.92c-.25-.43.25-.4.72-1.34.08-.16.04-.3-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.4-.41-.56-.42h-.47a.9.9 0 0 0-.66.31 2.77 2.77 0 0 0-.86 2.06 4.8 4.8 0 0 0 1 2.55c.12.16 1.73 2.64 4.2 3.7 1.56.68 2.17.73 2.95.62.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.08.15-1.18-.06-.11-.23-.17-.48-.29z"/></svg>
+  <nav class="socials rise" style="--i:4" aria-label="Social profiles">
+    <a data-link="instagram" href="#" target="_blank" rel="noopener" aria-label="Instagram">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".9" fill="currentColor" stroke="none"/></svg>
     </a>
-    <a class="ring" data-link="instagram" href="#" target="_blank" rel="noopener" aria-label="Instagram">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".9" fill="currentColor" stroke="none"/></svg>
-    </a>
-    <a class="ring" data-link="facebook" href="#" target="_blank" rel="noopener" aria-label="Facebook">
+    <a data-link="facebook" href="#" target="_blank" rel="noopener" aria-label="Facebook">
       <svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.6 22v-8.2h2.8l.42-3.2H13.6V8.56c0-.93.26-1.56 1.6-1.56h1.7V4.14A23 23 0 0 0 14.4 4c-2.47 0-4.16 1.5-4.16 4.27v2.36H7.45v3.2h2.79V22z"/></svg>
     </a>
   </nav>
 
-  <button class="save" type="button" id="save-contact">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></svg>
-    Save Contact
-  </button>
-
-  <footer class="horizon">
-    <p class="agency">Elenor Marketing Agency</p>
+  <footer class="signoff rise" style="--i:4">
+    <svg class="horizon" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="hz" x1="0" x2="1">
+          <stop offset="0" stop-color="#67c8d3" stop-opacity="0"/>
+          <stop offset=".5" stop-color="#67c8d3" stop-opacity=".7"/>
+          <stop offset="1" stop-color="#67c8d3" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <path d="M0 52Q200 -8 400 52" fill="none" stroke="url(#hz)" stroke-width="1" vector-effect="non-scaling-stroke"/>
+      <circle cx="200" cy="22" r="2.4" fill="#c9a46a"/>
+    </svg>
     <img class="slogan" src="../assets/slogan.webp" alt="Where Innovation Meets Quality" width="600" height="398">
+    <p class="agency">Elenor Marketing Agency</p>
   </footer>
 </main>
 
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
 <script>
 (() => {
-  /* whatsappRow: true shows WhatsApp as a contact row (icon left, number right)
-     instead of the round icon under the list. */
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const root = document.documentElement;
+  if (!reduce) root.classList.add("anim");
+
+  /* ── Fill in the person ─────────────────────────────── */
   const C = { ...CONFIG };
+  // WhatsApp is always a row now; whatsappRow (older cards) means the same number.
+  C.whatsapp = C.whatsapp || (typeof C.whatsappRow === "string" ? C.whatsappRow : "");
   C.whatsappLabel = C.whatsappLabel || C.phoneLabel || C.whatsapp;
-  if (C.whatsappRow) { C.whatsappRow = C.whatsapp; C.whatsapp = ""; }
+  C.linkedinLabel = C.linkedinLabel || (C.linkedin ? "View profile" : "");
+
   document.querySelectorAll("[data-field]").forEach((el) => {
     const v = C[el.dataset.field];
     if (el.tagName === "IMG") {
@@ -290,45 +486,181 @@ if (CONFIG.avatar) document.head.appendChild(Object.assign(document.createElemen
     if (!v) { el.remove(); return; }
     el.textContent = v;
     if (el.dataset.field === "email" && v.includes("@")) {
+      // A long email may wrap, but only just before the "@"
       const at = v.indexOf("@");
       el.textContent = v.slice(0, at);
       el.append(document.createElement("wbr"),
         Object.assign(document.createElement("span"), { className: "domain", textContent: v.slice(at) }));
     }
   });
-  if (C.name) {
-    document.title = `${C.name} · Elenor Marketing Agency`;
-    const img = document.querySelector(".avatar img");
-    if (img) img.alt = `Portrait of ${C.name}`;
-    // Keep long names on one line: shrink the font until it fits the column.
-    const nameEl = document.querySelector(".name");
-    const fitName = () => {
-      nameEl.style.fontSize = "";
-      const size = parseFloat(getComputedStyle(nameEl).fontSize);
-      const ratio = nameEl.clientWidth / nameEl.scrollWidth;
-      if (ratio < 1) nameEl.style.fontSize = `${Math.floor(size * ratio)}px`;
-    };
-    fitName();
-    document.fonts.ready.then(fitName);
-    addEventListener("resize", fitName);
-  }
   document.querySelectorAll("[data-link]").forEach((el) => {
     const key = el.dataset.link;
     const v = C[key];
     if (!v) { (el.closest("li") || el).remove(); return; }
     el.href = key === "phone" ? `tel:${v.replace(/[^\d+]/g, "")}`
-      : key === "whatsapp" || key === "whatsappRow" ? `https://wa.me/${v.replace(/\D/g, "")}`
+      : key === "whatsapp" ? `https://wa.me/${v.replace(/\D/g, "")}`
       : key === "email" ? `mailto:${v}` : v;
   });
   const socials = document.querySelector(".socials");
-  if (socials && !socials.children.length) socials.remove();
+  if (!socials.children.length) socials.remove();
+  if (C.name) {
+    document.title = `${C.name}, Elenor Marketing Agency`;
+    const img = document.querySelector(".portrait img");
+    if (img) img.alt = `Portrait of ${C.name}`;
+  }
   document.querySelector('meta[name="description"]').content =
-    `${C.title ? C.title + " at " : ""}Elenor Marketing Agency — Where Innovation Meets Quality.`;
-  document.documentElement.classList.add("ready");
+    `${C.name ? C.name + (C.title ? ", " + C.title : "") + ". " : ""}Elenor Marketing Agency. Where Innovation Meets Quality.`;
 
-  /* Save contact: a vCard 3.0 file (the version both iOS and Android read fully).
+  /* The page opens once the photo is ready (or after a short wait, so it never opens
+     on a blank circle) and the intro has handed over. */
+  let photoReady = false, introDone = !PLAY_INTRO, readyAt = 0;
+  const go = () => {
+    if (!photoReady || !introDone || readyAt) return;
+    readyAt = performance.now();
+    root.classList.add("ready");
+  };
+  const photoOk = () => { photoReady = true; go(); };
+  const photo0 = document.querySelector(".portrait img");
+  if (photo0 && !photo0.complete && !reduce) {
+    const t = setTimeout(photoOk, 900);
+    photo0.addEventListener("load", () => { clearTimeout(t); photoOk(); }, { once: true });
+    photo0.addEventListener("error", () => { clearTimeout(t); photoOk(); }, { once: true });
+  } else photoOk();
+
+  /* ── Intro ──────────────────────────────────────────
+     Two teal planets circle each other, break orbit and land where the two dots
+     sit in the Elenor logo; the letters rise around them. Then the letters set,
+     and the full stop flies up and grows into the portrait, which opens inside it. */
+  if (PLAY_INTRO) (() => {
+    try { sessionStorage.setItem("elenor-intro", "1"); } catch {}
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+    scrollTo(0, 0);
+    const intro = document.getElementById("intro");
+    const mark = document.getElementById("mark");
+    const ltrs = [...mark.querySelectorAll(".ltr")];
+    const tags = [...mark.querySelectorAll(".tag")];
+    const dots = [...intro.querySelectorAll(".dot")];
+    const ring = intro.querySelector(".orbit ellipse");
+    const timers = [], anims = [];
+    const at = (ms, fn) => timers.push(setTimeout(fn, ms));
+    const play = (el, frames, opts) => { const a = el.animate(frames, { fill: "forwards", ...opts }); anims.push(a); return a; };
+    const smooth = (v) => { v = Math.min(1, Math.max(0, v)); return v * v * (3 - 2 * v); };
+    const easeOut = "cubic-bezier(.22, 1, .36, 1)";
+    // Begin two frames in, after the first (heavy) frame, so no part of the orbit is skipped
+    requestAnimationFrame(() => requestAnimationFrame(begin));
+    function begin() {
+
+    // Where things are on screen
+    const pr = document.querySelector(".portrait").getBoundingClientRect();
+    const D = pr.width;                                    // dots are drawn at portrait size and scaled down
+    const home = [pr.left + D / 2, pr.top + D / 2];
+    const m = mark.getBoundingClientRect(), k = m.width / 353;
+    const P = (x, y) => [m.left + x * k, m.top + y * k];
+    const targets = [P(141.92, 86.07), P(343.46, 86.07)];  // the dot in the "e" and the full stop
+    const sLogo = (2 * 9.45 * k) / D;
+    const C = [m.left + m.width / 2, m.top + m.height * 0.42];
+    const R = Math.min(innerWidth * 0.22, 92), tilt = -14 * Math.PI / 180;
+    const tf = (x, y, s) => `translate(${(x - D / 2).toFixed(1)}px, ${(y - D / 2).toFixed(1)}px) scale(${s.toFixed(4)})`;
+    dots.forEach((d) => { d.style.width = d.style.height = D + "px"; });
+
+    // The orbit they share, drawn while they circle
+    ring.setAttribute("cx", C[0]); ring.setAttribute("cy", C[1]);
+    ring.setAttribute("rx", R); ring.setAttribute("ry", R * 0.38);
+    ring.setAttribute("transform", `rotate(-14 ${C[0]} ${C[1]})`);
+    play(ring, [
+      { opacity: 0, strokeDasharray: "1 1", strokeDashoffset: 1 },
+      { opacity: .6, strokeDasharray: "1 1", strokeDashoffset: .3, offset: .45 },
+      { opacity: .4, strokeDasharray: "1 1", strokeDashoffset: 0, offset: .7 },
+      { opacity: 0, strokeDasharray: "1 1", strokeDashoffset: 0 },
+    ], { duration: 1300, easing: "ease-out" });
+
+    // 1. circle, spiral out, land
+    dots.forEach((dot, i) => {
+      const dur = i ? 1300 : 1150, frames = [];
+      for (let j = 0; j <= 56; j++) {
+        const t = j / 56;
+        const e = 1 - Math.pow(1 - Math.min(1, t / 0.62), 3);
+        const th = i * Math.PI + 0.4 + e * Math.PI * 2.15;
+        const r = R * (0.25 + 0.75 * e);
+        const ox = r * Math.cos(th), oy = 0.38 * r * Math.sin(th);
+        const x = C[0] + ox * Math.cos(tilt) - oy * Math.sin(tilt);
+        const y = C[1] + ox * Math.sin(tilt) + oy * Math.cos(tilt);
+        const b = smooth((t - 0.52) / 0.48);
+        const grow = (0.45 + 0.75 * Math.min(1, t / 0.3)) * (1 + 0.3 * Math.sin(th));   // up to 1.2x, swelling as it comes near
+        const s = sLogo * (grow * (1 - b) + b);
+        frames.push({
+          transform: tf(x + (targets[i][0] - x) * b, y + (targets[i][1] - y) * b, s),
+          opacity: Math.min(1, t / 0.1),
+        });
+      }
+      play(dot, frames, { duration: dur, easing: "linear" });
+      at(dur, () => {
+        dot.classList.add("landed");
+        const rp = Object.assign(document.createElement("i"), { className: "ripple" });
+        const w = 2 * 9.45 * k;
+        Object.assign(rp.style, { width: w + "px", height: w + "px", left: targets[i][0] - w / 2 + "px", top: targets[i][1] - w / 2 + "px" });
+        intro.appendChild(rp);
+        rp.animate([{ transform: "scale(1)", opacity: .9 }, { transform: "scale(3.6)", opacity: 0 }],
+          { duration: 750, easing: "cubic-bezier(.2, .7, .3, 1)" }).onfinish = () => rp.remove();
+      });
+    });
+
+    // 2. the letters rise from the baseline, spreading out from the first dot
+    ltrs.map((el) => { const b = el.getBBox(); return [Math.abs(b.x + b.width / 2 - 141.92), el]; })
+      .sort((a, b) => a[0] - b[0])
+      .forEach(([, el], n) => play(el, [{ transform: "translateY(112%)" }, { transform: "translateY(0)" }],
+        { duration: 760, delay: 980 + n * 65, easing: easeOut }));
+    // ...and "marketing agency" closes up into place
+    tags.forEach((el) => {
+      const b = el.getBBox(), dx = (b.x + b.width / 2 - 176.5) * 0.45;
+      play(el, [{ opacity: 0, transform: `translateX(${dx}px)` }, { opacity: 1, transform: "translateX(0)" }],
+        { duration: 820, delay: 1420, easing: easeOut });
+    });
+
+    // 3. hand over: the letters set, the full stop becomes the portrait
+    let handed = false;
+    function handoff() {
+      if (handed) return;
+      handed = true;
+      timers.forEach(clearTimeout);
+      anims.forEach((a) => { try { a.finish(); } catch {} });
+      dots.forEach((d) => d.classList.add("landed"));
+      ltrs.forEach((el, n) => el.animate([{ transform: "translateY(0)" }, { transform: "translateY(112%)" }],
+        { duration: 480, delay: n * 35, easing: "cubic-bezier(.55, 0, .8, .25)", fill: "forwards" }));
+      tags.forEach((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" }));
+      dots[0].animate([{ transform: tf(...targets[0], sLogo), opacity: 1 }, { transform: tf(...targets[0], 0), opacity: 0 }],
+        { duration: 420, easing: "cubic-bezier(.55, 0, .8, .25)", fill: "forwards" });
+      // the full stop arcs up and out, then in to the portrait, growing on the way
+      const [x0, y0] = targets[1], [x1, y1] = home;
+      const cx = Math.max(x0, x1) + 40, cy = Math.min(y0, y1) - 10, fr = [];
+      for (let j = 0; j <= 40; j++) {
+        const u = j / 40, t = u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+        const x = (1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * cx + t * t * x1;
+        const y = (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * cy + t * t * y1;
+        fr.push({ transform: tf(x, y, sLogo + (1 - sLogo) * Math.pow(t, 2.4)), opacity: 1 });
+      }
+      dots[1].animate(fr, { duration: 720, delay: 120, easing: "linear", fill: "forwards" });
+      setTimeout(() => { introDone = true; go(); }, 540);   // the orbits draw and the portrait opens inside the dot
+      setTimeout(() => { intro.remove(); root.classList.remove("intro-on"); }, 2000);
+    }
+    at(2200, handoff);
+    intro.addEventListener("pointerdown", handoff);          // tap to skip
+    }
+  })();
+
+  /* ── Toast ──────────────────────────────────────────── */
+  const toastEl = document.getElementById("toast");
+  let toastT;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastT);
+    toastT = setTimeout(() => toastEl.classList.remove("show"), 2200);
+  }
+
+  /* ── Save contact: a vCard 3.0 file (the version both iOS and Android read fully).
      The photo is re-encoded as JPEG because iOS Contacts ignores WebP. It is
-     prepared on load so the tap can start the download straight away. */
+     prepared on load so the tap can start the download straight away. ── */
   const esc = (s) => String(s).replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/([,;])/g, "\\$1");
   const fold = (line) => line.length <= 75 ? line : line.match(/.{1,74}/g).join("\r\n ");
   let photo = "";
@@ -343,9 +675,8 @@ if (CONFIG.avatar) document.head.appendChild(Object.assign(document.createElemen
     ];
     if (C.title) lines.push(`TITLE:${esc(C.title)}`);
     if (C.phone) lines.push(`TEL;TYPE=CELL,VOICE:${C.phone.replace(/[^\d+]/g, "")}`);
-    const wa = C.whatsappRow || C.whatsapp;
-    if (wa && wa.replace(/\D/g, "") !== (C.phone || "").replace(/\D/g, ""))
-      lines.push(`item9.TEL:${wa.replace(/[^\d+]/g, "")}`, "item9.X-ABLabel:WhatsApp");
+    if (C.whatsapp && C.whatsapp.replace(/\D/g, "") !== (C.phone || "").replace(/\D/g, ""))
+      lines.push(`item9.TEL:${C.whatsapp.replace(/[^\d+]/g, "")}`, "item9.X-ABLabel:WhatsApp");
     if (C.email) lines.push(`EMAIL;TYPE=INTERNET,WORK:${C.email}`);
     if (C.website) lines.push(`URL;TYPE=WORK:${C.website}`);
     [["linkedin", "LinkedIn"], ["instagram", "Instagram"], ["facebook", "Facebook"]].forEach(([k, label], i) => {
@@ -357,20 +688,30 @@ if (CONFIG.avatar) document.head.appendChild(Object.assign(document.createElemen
     lines.push("END:VCARD");
     return lines.map(fold).join("\r\n") + "\r\n";
   }
-  if (C.avatar) {
-    const img = new Image();
-    img.onload = () => {
-      try {
-        const size = 400, cv = document.createElement("canvas");
-        const s = Math.min(img.naturalWidth, img.naturalHeight);
-        cv.width = cv.height = size;
-        cv.getContext("2d").drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, size, size);
-        photo = cv.toDataURL("image/jpeg", 0.85).split(",")[1];
-      } catch { /* e.g. opened from file:// — save without the photo */ }
-    };
-    img.src = C.avatar;
+  /* The JPEG is made off the main thread (toBlob) once the page has settled, so it
+     never stalls the intro; a tap on Save before then makes it on the spot. */
+  function encodePhoto(sync) {
+    if (!C.avatar || photo) return;
+    const img = document.querySelector(".portrait img");
+    if (!img || !img.complete || !img.naturalWidth) return;
+    try {
+      const size = 400, cv = document.createElement("canvas");
+      const s = Math.min(img.naturalWidth, img.naturalHeight);
+      cv.width = cv.height = size;
+      cv.getContext("2d").drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, size, size);
+      if (sync) { photo = cv.toDataURL("image/jpeg", 0.85).split(",")[1]; return; }
+      cv.toBlob((blob) => {
+        if (!blob || photo) return;
+        const r = new FileReader();
+        r.onload = () => { if (!photo) photo = String(r.result).split(",")[1]; };
+        r.readAsDataURL(blob);
+      }, "image/jpeg", 0.85);
+    } catch { /* e.g. opened from file:// — save without the photo */ }
   }
+  const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1));
+  setTimeout(() => idle(() => encodePhoto(false)), PLAY_INTRO ? 5200 : 2600);
   document.getElementById("save-contact").addEventListener("click", () => {
+    encodePhoto(true);
     const file = `${(C.name || "contact").replace(/[^\w-]+/g, "_")}.vcf`;
     const url = URL.createObjectURL(new Blob([vcard()], { type: "text/vcard;charset=utf-8" }));
     const a = Object.assign(document.createElement("a"), { href: url, download: file });
@@ -378,65 +719,157 @@ if (CONFIG.avatar) document.head.appendChild(Object.assign(document.createElemen
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   });
 
-  /* Hero stars: fixed seed so the layout is the same on every load */
-  const g = document.querySelector(".hero-stars");
-  if (g) {
-    let seed = 19;
-    const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
-    let html = "", n = 0, sparkles = 0;
-    while (n < 42) {
-      const x = 4 + rnd() * 422, y = 2 + rnd() * 192;
-      if (Math.hypot(x - 215, y - 98) < 96) continue;          // keep clear of the avatar
-      const cyan = rnd() < 0.25, twinkle = rnd() < 0.45;
-      const cls = twinkle ? ` class="tw"` : "", delay = twinkle ? `animation-delay:${(-rnd() * 3.2).toFixed(2)}s;` : "";
-      const fill = cyan ? "#9eeeff" : "#ffffff";
-      if (sparkles < 8 && rnd() < 0.22) {
-        const k = 2.5 + rnd() * 2.5, w = k * 0.22;
-        html += `<path${cls} fill="${fill}" opacity=".9" style="${delay}filter:drop-shadow(0 0 2px ${fill})" d="M${x} ${y - k}L${x + w} ${y - w}L${x + k} ${y}L${x + w} ${y + w}L${x} ${y + k}L${x - w} ${y + w}L${x - k} ${y}L${x - w} ${y - w}Z"/>`;
-        sparkles++;
-      } else {
-        html += `<circle${cls} style="${delay}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(0.4 + rnd()).toFixed(2)}" fill="${fill}" opacity="${(0.45 + rnd() * 0.5).toFixed(2)}"/>`;
-      }
-      n++;
+  /* ── Share this card ────────────────────────────────── */
+  document.getElementById("share").addEventListener("click", async () => {
+    const url = location.href.split("?")[0].split("#")[0];
+    const data = { title: document.title, text: `${C.name || "Elenor Marketing Agency"}${C.title ? ", " + C.title : ""}`, url };
+    if (navigator.share) {
+      try { await navigator.share(data); } catch { /* closed the share sheet */ }
+      return;
     }
-    g.innerHTML = html;
+    try { await navigator.clipboard.writeText(url); toast("Link copied"); }
+    catch { toast(url); }
+  });
+
+  /* ── Orrery: orbits that pass behind and in front of the portrait ──
+     Each orbit is an ellipse seen at an angle. Its far half is drawn under the
+     portrait and its near half over it; each body moves between the two layers
+     as it goes round, and grows slightly as it comes towards you. ── */
+  const NS = "http://www.w3.org/2000/svg";
+  const mk = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+  const ORBITS = [
+    { rx: 186, ry: 46, rot: -11, period: 30, t: 2.2, cls: "brass", body: [["planet-halo", 15], ["planet", 7.2]], late: false },
+    { rx: 132, ry: 31, rot: 15, period: 19, t: 5.2, cls: "teal", body: [["moon-halo", 10], ["moon", 4.6]], late: true },
+  ];
+  ORBITS.forEach((o, i) => {
+    const tf = `translate(200 150) rotate(${o.rot})`;
+    const back = document.getElementById(`orbit-${i}-back`);
+    const front = document.getElementById(`orbit-${i}-front`);
+    back.setAttribute("transform", tf);
+    front.setAttribute("transform", tf);
+    const late = o.late ? " late" : "";
+    // far half: through the top of the ellipse; near half: through the bottom
+    back.appendChild(mk("path", { class: `arc ${o.cls}${late}`, d: `M${o.rx} 0A${o.rx} ${o.ry} 0 0 0 ${-o.rx} 0`, "stroke-width": ".9", "stroke-opacity": ".45", pathLength: "1" }));
+    front.appendChild(mk("path", { class: `arc ${o.cls}${late}`, d: `M${o.rx} 0A${o.rx} ${o.ry} 0 0 1 ${-o.rx} 0`, "stroke-width": "1.1", "stroke-opacity": ".9", pathLength: "1" }));
+    const g = mk("g", {});
+    o.body.forEach(([grad, r]) => g.appendChild(mk("circle", { r, fill: `url(#${grad})` })));
+    o.g = g; o.back = back; o.front = front; o.side = null;
+    o.w = (Math.PI * 2) / o.period;
+  });
+
+  function place(o, fade) {
+    const x = o.rx * Math.cos(o.t), y = o.ry * Math.sin(o.t);
+    const depth = Math.sin(o.t);                  // +1 nearest to you, -1 furthest
+    const side = depth > 0 ? "front" : "back";
+    if (side !== o.side) { o[side].appendChild(o.g); o.side = side; }
+    const s = 0.82 + 0.26 * (depth + 1) / 2;
+    o.g.setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${-o.rot}) scale(${s.toFixed(3)})`);
+    o.g.setAttribute("opacity", (fade * (0.7 + 0.3 * (depth + 1) / 2)).toFixed(3));
   }
 
-  /* Starfield */
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (reduce) document.querySelector(".orbits")?.pauseAnimations?.();
-  const cv = document.getElementById("stars");
-  const ctx = cv.getContext("2d");
-  let stars = [], w = 0, h = 0, dpr = 1;
-  function build() {
-    dpr = Math.min(devicePixelRatio || 1, 2);
-    w = innerWidth; h = innerHeight;
-    cv.width = w * dpr; cv.height = h * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const n = Math.round((w * h) / 2600);
-    stars = Array.from({ length: n }, () => {
-      const big = Math.random() < 0.06;
-      return {
-        x: Math.random() * w, y: Math.random() * h,
-        r: big ? 0.9 + Math.random() * 0.9 : 0.25 + Math.random() * 0.6,
-        a: 0.25 + Math.random() * 0.6,
-        hue: Math.random() < 0.3 ? "150,225,255" : Math.random() < 0.05 ? "255,190,120" : "255,255,255",
-        glow: big, tw: Math.random() * Math.PI * 2, sp: 0.4 + Math.random() * 1.2,
-      };
-    });
-  }
-  function draw(t) {
-    ctx.clearRect(0, 0, w, h);
-    for (const s of stars) {
-      const a = reduce ? s.a : s.a * (0.65 + 0.35 * Math.sin(s.tw + t * 0.001 * s.sp));
-      ctx.fillStyle = `rgba(${s.hue},${a})`;
-      if (s.glow) { ctx.shadowColor = `rgba(${s.hue},${a})`; ctx.shadowBlur = 6; } else ctx.shadowBlur = 0;
-      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+  const orrery = document.getElementById("orrery");
+  let dragging = false, px = 0, py = 0, moved = 0, vx = 0, lastMove = 0, pid = null;
+  let boost = 0;          // extra speed, as a multiple of the resting speed; dies away
+  let last = 0, running = false, visible = true;
+  function frame(now) {
+    const dt = Math.min(0.05, (now - (last || now)) / 1000);
+    last = now;
+    boost *= Math.exp(-dt * 1.5);
+    if (Math.abs(boost) < 0.01) boost = 0;
+    const fade = readyAt ? Math.min(1, Math.max(0, (now - readyAt - 1000) / 700)) : 0;
+    for (const o of ORBITS) {
+      if (!dragging) o.t += o.w * (1 + boost) * dt;
+      place(o, fade);
     }
-    if (!reduce) requestAnimationFrame(draw);
+    if (running) requestAnimationFrame(frame);
   }
-  build(); requestAnimationFrame(draw);
-  let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { build(); if (reduce) draw(0); }, 150); });
+  function run() {
+    const should = !reduce && visible && !document.hidden;
+    if (should && !running) { running = true; last = 0; requestAnimationFrame(frame); }
+    else if (!should) running = false;
+  }
+  if (reduce) ORBITS.forEach((o) => place(o, 1));
+  else {
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; run(); }).observe(orrery);
+    document.addEventListener("visibilitychange", run);
+    run();
+  }
+
+  /* Drag sideways to turn the orbits; let go to fling them. Tap to send them spinning. */
+  const K = 0.011;        // radians of the slower orbit per pixel dragged
+  orrery.addEventListener("pointerdown", (e) => {
+    if (reduce) return;
+    pid = e.pointerId; px = e.clientX; py = e.clientY; moved = 0; vx = 0; lastMove = performance.now();
+  });
+  orrery.addEventListener("pointermove", (e) => {
+    if (e.pointerId !== pid) return;
+    const dx = e.clientX - px, dy = e.clientY - py;
+    if (!dragging) {
+      if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(dy)) return;
+      dragging = true; orrery.classList.add("dragging");
+      try { orrery.setPointerCapture(pid); } catch {}
+    }
+    const now = performance.now();
+    for (const o of ORBITS) o.t -= dx * K * (o.w / ORBITS[0].w);
+    vx = 0.7 * vx + 0.3 * (dx / Math.max(8, now - lastMove));   // px per ms
+    moved += Math.abs(dx); px = e.clientX; py = e.clientY; lastMove = now;
+  });
+  const end = (e) => {
+    if (e.pointerId !== pid) return;
+    pid = null;
+    if (dragging) {
+      dragging = false; orrery.classList.remove("dragging");
+      // keep the fling going in the direction of the drag, then let it slow to rest
+      boost = Math.max(-30, Math.min(30, (-vx * 1000 * K) / ORBITS[0].w));
+    } else if (e.type === "pointerup" && moved < 6) {
+      boost = boost > 3 ? boost + 6 : 16;
+    }
+  };
+  orrery.addEventListener("pointerup", end);
+  orrery.addEventListener("pointercancel", end);
+
+  /* ── Sky: fine stars and a little grain, painted once ── */
+  const cv = document.getElementById("sky");
+  const ctx = cv.getContext("2d");
+  let lastW = 0;
+  function paint() {
+    const w = innerWidth, h = Math.max(innerHeight, screen.height || 0);
+    if (w === lastW && cv.height) return;          // phones resize on scroll (URL bar): ignore height-only changes
+    lastW = w;
+    const dpr = Math.min(devicePixelRatio || 1, 1.5);
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    cv.style.height = h + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+    const n = Math.round((w * h) / 2300);
+    for (let i = 0; i < n; i++) {
+      const x = rnd() * w, y = Math.pow(rnd(), 1.35) * h;    // a little denser towards the top
+      const big = rnd() < 0.05;
+      const r = big ? 0.8 + rnd() * 0.7 : 0.25 + rnd() * 0.5;
+      const a = (big ? 0.55 : 0.2) + rnd() * 0.45;
+      const hue = rnd() < 0.22 ? "160,225,235" : rnd() < 0.06 ? "232,205,160" : "237,242,244";
+      ctx.fillStyle = `rgba(${hue},${a.toFixed(2)})`;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      if (big) {
+        ctx.fillStyle = `rgba(${hue},${(a * 0.18).toFixed(2)})`;
+        ctx.beginPath(); ctx.arc(x, y, r * 3.2, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    // grain keeps the dark gradient from banding and gives it a matte finish
+    const gw = 128, g = document.createElement("canvas");
+    g.width = g.height = gw;
+    const gx = g.getContext("2d"), id = gx.createImageData(gw, gw);
+    for (let i = 0; i < id.data.length; i += 4) {
+      const v = rnd() * 255;
+      id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 10;
+    }
+    gx.putImageData(id, 0, 0);
+    ctx.fillStyle = ctx.createPattern(g, "repeat");
+    ctx.fillRect(0, 0, w, h);
+  }
+  paint();
+  let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(paint, 150); });
 })();
 </script>
 </body>
