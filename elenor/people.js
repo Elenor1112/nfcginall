@@ -6,10 +6,10 @@
    email adds an email row; WhatsApp is always shown as a row (whatsappRow is no longer needed).
    linkedin adds a LinkedIn row; instagram / facebook add round icons under the rows.
    ════════════════════════════════════════════════════════════════ */
-window.DEFAULT_PERSON = "ahmed";   // shown at the bare /elenor URL
+window.DEFAULT_PERSON = "ahmed";   // only used if the agency card below is removed
 
-/* Shown for any name that isn't in the list below (a mistyped or not-yet-added link),
-   so a wrong link shows the agency instead of someone else's card. */
+/* The agency card: shown at the bare /elenor URL and for any name that isn't in the
+   list below (a mistyped or not-yet-added link), instead of someone else's card. */
 window.COMPANY = {
   company: true,
   name: "Elenor",

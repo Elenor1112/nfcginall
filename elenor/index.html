@@ -20,11 +20,9 @@ if (location.protocol !== "file:") document.write('<base href="/elenor/">');
    Done here, before the body is drawn, so another person's details never flash. */
 const SLUG = (new URLSearchParams(location.search).get("p")
   || location.pathname.split("/").filter(Boolean).pop() || "").toLowerCase();
-/* The bare /elenor URL shows the default person; any other name that isn't in
-   people.js (a mistyped or not-yet-added link) shows the agency card. */
-const CONFIG = PEOPLE[SLUG]
-  || (SLUG && SLUG !== "elenor" && window.COMPANY)
-  || PEOPLE[DEFAULT_PERSON];
+/* The bare /elenor URL, and any name that isn't in people.js (a mistyped or
+   not-yet-added link), show the agency card. */
+const CONFIG = PEOPLE[SLUG] || window.COMPANY || PEOPLE[DEFAULT_PERSON];
 /* The logo intro plays once per visit; reduced motion skips it */
 let PLAY_INTRO = false;
 try { PLAY_INTRO = !matchMedia("(prefers-reduced-motion: reduce)").matches && !sessionStorage.getItem("elenor-intro"); } catch {}
