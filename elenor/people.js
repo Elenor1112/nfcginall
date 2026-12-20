@@ -64,4 +64,16 @@ window.PEOPLE = {
     website: "https://elenor-marketing.com/",
     websiteLabel: "elenor-marketing.com",
   },
+
+  nada: {
+    name: "Nada Ali Khodair",
+    title: "Content Creator & CEO Assistant",
+    avatar: "",                                // no photo yet: initials are shown
+    phone: "+201201137272",
+    phoneLabel: "+20 120 113 7272",
+    whatsapp: "+201201137272",
+    email: "n.ali@elenor-marketing.com",
+    website: "https://www.elenor-marketing.com/",
+    websiteLabel: "elenor-marketing.com",
+  },
 };
