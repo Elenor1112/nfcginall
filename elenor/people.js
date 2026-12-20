@@ -68,7 +68,7 @@ window.PEOPLE = {
   nada: {
     name: "Nada Ali Khodair",
     title: "Content Creator & CEO Assistant",
-    avatar: "",                                // no photo yet: initials are shown
+    avatar: "assets/nada-ali-khodair.webp",
     phone: "+201201137272",
     phoneLabel: "+20 120 113 7272",
     whatsapp: "+201201137272",
