@@ -20,7 +20,11 @@ if (location.protocol !== "file:") document.write('<base href="/elenor/">');
    Done here, before the body is drawn, so another person's details never flash. */
 const SLUG = (new URLSearchParams(location.search).get("p")
   || location.pathname.split("/").filter(Boolean).pop() || "").toLowerCase();
-const CONFIG = PEOPLE[SLUG] || PEOPLE[DEFAULT_PERSON];
+/* The bare /elenor URL shows the default person; any other name that isn't in
+   people.js (a mistyped or not-yet-added link) shows the agency card. */
+const CONFIG = PEOPLE[SLUG]
+  || (SLUG && SLUG !== "elenor" && window.COMPANY)
+  || PEOPLE[DEFAULT_PERSON];
 /* The logo intro plays once per visit; reduced motion skips it */
 let PLAY_INTRO = false;
 try { PLAY_INTRO = !matchMedia("(prefers-reduced-motion: reduce)").matches && !sessionStorage.getItem("elenor-intro"); } catch {}
@@ -110,6 +114,8 @@ if (CONFIG.avatar) document.head.appendChild(Object.assign(document.createElemen
     font: 500 clamp(40px, 12vw, 52px)/1 "Bodoni Moda", Didot, serif;
     color: var(--porcelain);
   }
+  .portrait.logo { background: radial-gradient(circle at 32% 28%, #1d3754, #0b1628 72%); }
+  .portrait.logo img { box-sizing: border-box; object-fit: contain; padding: 0 15%; }
 
   .ticks { transform-box: view-box; transform-origin: 200px 150px; animation: turn 160s linear infinite; }
   @keyframes turn { to { rotate: 360deg; } }
@@ -503,12 +509,17 @@ if (CONFIG.avatar) document.head.appendChild(Object.assign(document.createElemen
   });
   const socials = document.querySelector(".socials");
   if (!socials.children.length) socials.remove();
-  if (C.name) {
+  if (C.company) {
+    // The agency card: the logo fills the circle; the page and contact are the agency's
+    document.title = "Elenor Marketing Agency";
+    const img = document.querySelector(".portrait img");
+    if (img) { img.alt = "Elenor logo"; img.parentElement.classList.add("logo"); }
+  } else if (C.name) {
     document.title = `${C.name}, Elenor Marketing Agency`;
     const img = document.querySelector(".portrait img");
     if (img) img.alt = `Portrait of ${C.name}`;
   }
-  document.querySelector('meta[name="description"]').content =
+  if (!C.company) document.querySelector('meta[name="description"]').content =
     `${C.name ? C.name + (C.title ? ", " + C.title : "") + ". " : ""}Elenor Marketing Agency. Where Innovation Meets Quality.`;
 
   /* The page opens once the photo is ready (or after a short wait, so it never opens
@@ -667,13 +678,17 @@ if (CONFIG.avatar) document.head.appendChild(Object.assign(document.createElemen
   function vcard() {
     const parts = (C.name || "").trim().split(/\s+/);
     const last = parts.length > 1 ? parts.pop() : "";
-    const lines = [
+    const lines = C.company ? [
+      // Saved as a company contact, filed under the agency's name
+      "BEGIN:VCARD", "VERSION:3.0", "N:;;;;", "FN:Elenor Marketing Agency",
+      "ORG:Elenor Marketing Agency", "X-ABShowAs:COMPANY",
+    ] : [
       "BEGIN:VCARD", "VERSION:3.0",
       `N:${esc(last)};${esc(parts.join(" "))};;;`,
       `FN:${esc(C.name || "")}`,
       "ORG:Elenor Marketing Agency",
     ];
-    if (C.title) lines.push(`TITLE:${esc(C.title)}`);
+    if (C.title && !C.company) lines.push(`TITLE:${esc(C.title)}`);
     if (C.phone) lines.push(`TEL;TYPE=CELL,VOICE:${C.phone.replace(/[^\d+]/g, "")}`);
     if (C.whatsapp && C.whatsapp.replace(/\D/g, "") !== (C.phone || "").replace(/\D/g, ""))
       lines.push(`item9.TEL:${C.whatsapp.replace(/[^\d+]/g, "")}`, "item9.X-ABLabel:WhatsApp");
@@ -698,7 +713,13 @@ if (CONFIG.avatar) document.head.appendChild(Object.assign(document.createElemen
       const size = 400, cv = document.createElement("canvas");
       const s = Math.min(img.naturalWidth, img.naturalHeight);
       cv.width = cv.height = size;
-      cv.getContext("2d").drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, size, size);
+      const ctx = cv.getContext("2d");
+      if (C.company) {
+        // The wide logo, centred on navy, as on the card
+        const w = size * 0.7, h = w * 119 / 353;
+        ctx.fillStyle = "#0b1628"; ctx.fillRect(0, 0, size, size);
+        ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+      } else ctx.drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, size, size);
       if (sync) { photo = cv.toDataURL("image/jpeg", 0.85).split(",")[1]; return; }
       cv.toBlob((blob) => {
         if (!blob || photo) return;
@@ -712,7 +733,7 @@ if (CONFIG.avatar) document.head.appendChild(Object.assign(document.createElemen
   setTimeout(() => idle(() => encodePhoto(false)), PLAY_INTRO ? 5200 : 2600);
   document.getElementById("save-contact").addEventListener("click", () => {
     encodePhoto(true);
-    const file = `${(C.name || "contact").replace(/[^\w-]+/g, "_")}.vcf`;
+    const file = `${(C.company ? "Elenor Marketing Agency" : C.name || "contact").replace(/[^\w-]+/g, "_")}.vcf`;
     const url = URL.createObjectURL(new Blob([vcard()], { type: "text/vcard;charset=utf-8" }));
     const a = Object.assign(document.createElement("a"), { href: url, download: file });
     document.body.appendChild(a); a.click(); a.remove();

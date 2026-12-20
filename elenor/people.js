@@ -8,6 +8,19 @@
    ════════════════════════════════════════════════════════════════ */
 window.DEFAULT_PERSON = "ahmed";   // shown at the bare /elenor URL
 
+/* Shown for any name that isn't in the list below (a mistyped or not-yet-added link),
+   so a wrong link shows the agency instead of someone else's card. */
+window.COMPANY = {
+  company: true,
+  name: "Elenor",
+  title: "Marketing Agency",
+  avatar: "assets/elenor-logo.svg",           // the logo sits in the circle
+  website: "https://elenor-marketing.com/",
+  websiteLabel: "elenor-marketing.com",
+  instagram: "https://www.instagram.com/elenor.marketing/",
+  facebook: "https://www.facebook.com/elenor.marketing",
+};
+
 window.PEOPLE = {
   emad: {
     name: "Emad Samir",
