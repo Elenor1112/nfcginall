@@ -9,6 +9,21 @@
 window.DEFAULT_PERSON = "ahmed";   // shown at the bare /elenor URL
 
 window.PEOPLE = {
+  emad: {
+    name: "Emad Samir",
+    title: "Elenor's CEO",
+    avatar: "assets/emad-samir.webp",
+    phone: "+201001615729",
+    phoneLabel: "+20 100 161 5729",
+    whatsapp: "+201001615729",
+    linkedin: "https://www.linkedin.com/in/emad-samir-rizk/",
+    linkedinLabel: "emad-samir-rizk",
+    website: "https://elenor-marketing.com/",
+    websiteLabel: "elenor-marketing.com",
+    instagram: "https://www.instagram.com/elenor.marketing/",
+    facebook: "https://www.facebook.com/elenor.marketing",
+  },
+
   peter: {
     name: "Peter Kamil",
     title: "Business Developer",
