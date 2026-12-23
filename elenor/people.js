@@ -64,7 +64,7 @@ window.PEOPLE = {
   yehia: {
     name: "Yehia Rabie",
     title: "Business Developer",
-    avatar: "",                                // no photo yet: initials are shown
+    avatar: "assets/yehia-rabie.webp",
     phone: "+201005670600",
     phoneLabel: "+20 100 567 0600",
     whatsapp: "+201005670600",
