@@ -30,6 +30,9 @@ RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^arclyn(/[A-Za-z0-9_-]+)?$ arclyn/index.html [NC,L]
 
+# /emad and /malak show their Elenor cards (same page as /elenor/emad, /elenor/malak)
+RewriteRule ^(emad|malak)$ elenor/index.html [NC,L]
+
 # /malak -> index.html (people.js picks the person from the URL)
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d

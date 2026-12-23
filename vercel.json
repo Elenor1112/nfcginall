@@ -8,6 +8,8 @@
     { "source": "/AXA", "destination": "/axa/index.html" },
     { "source": "/arclyn/:slug", "destination": "/arclyn/index.html" },
     { "source": "/arclyn", "destination": "/arclyn/index.html" },
+    { "source": "/emad", "destination": "/elenor/index.html" },
+    { "source": "/malak", "destination": "/elenor/index.html" },
     { "source": "/:slug", "destination": "/index.html" }
   ]
 }
