@@ -13,8 +13,8 @@ window.PEOPLE = {
     title: "CEO",
     org: "Arclyn Developments",
     photo: "assets/yasser.webp",               // square image
-    phone: "",                                 // PLACEHOLDER: e.g. "+201001234567"
-    whatsapp: "",                              // PLACEHOLDER: usually the same number
+    phone: "+201115554069",
+    whatsapp: "+201115554069",                 // same number as the phone
     email: "yasser@arclyndev.com",
     website: "https://arclyndev.com/",         // not www.: that address has a broken certificate (Dec 2026)
     linkedin: "",                              // PLACEHOLDER: full https://www.linkedin.com/in/... link
