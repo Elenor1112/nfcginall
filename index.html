@@ -68,7 +68,11 @@ if (CONFIG.avatar) document.head.appendChild(Object.assign(document.createElemen
 
   /* ── Orbital hero ─────────────────────────────── */
   .hero { position: relative; width: 100%; height: 196px; margin-top: 14px; }
-  .hero svg.orbits { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .hero svg.orbits, .hero .layer { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  /* Moving parts sit on their own layers, so the phone never redraws the rest of the hero:
+     the moons are a small canvas, and the twinkling stars fade as whole groups (a GPU-only change). */
+  .hero canvas.moons { pointer-events: none; }
+  .hero svg.twinkle { animation: twinkle 3.2s ease-in-out infinite; will-change: opacity; }
   .avatar {
     position: absolute; left: 50%; top: 50%;
     width: 168px; height: 168px; translate: -50% -50%;
@@ -80,7 +84,6 @@ if (CONFIG.avatar) document.head.appendChild(Object.assign(document.createElemen
   .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .orbit-line { fill: none; stroke: var(--cyan); stroke-linecap: round; }
   .orbit-glow { fill: none; stroke: var(--cyan); stroke-opacity: .18; stroke-width: 4; }
-  .hero-stars .tw { animation: twinkle 3.2s ease-in-out infinite; }
   @keyframes twinkle { 50% { opacity: .2; } }
 
   /* ── Identity ─────────────────────────────────── */
@@ -99,12 +102,12 @@ if (CONFIG.avatar) document.head.appendChild(Object.assign(document.createElemen
   .contacts { list-style: none; width: calc(100% - 64px); margin-top: 22px; border-top: 1px solid var(--line); }
   .contacts li { border-bottom: 1px solid var(--line); }
   .contacts a {
-    display: flex; align-items: center; gap: 22px;
+    display: flex; align-items: center; gap: clamp(12px, 4.5vw, 22px);
     height: 66px; padding: 0 2px;
     transition: background-color .2s ease;
   }
   .contacts a:active { background: rgba(58, 211, 242, .06); }
-  .contacts .text { flex: 1; font-size: 19.5px; font-weight: 300; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .contacts .text { flex: 1; min-width: 0; font-size: clamp(13.5px, 4.4vw, 19.5px); font-weight: 300; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .contacts .arrow { width: 24px; height: 24px; color: var(--cyan); flex: none; margin-right: 2px; transition: transform .2s ease; }
   @media (hover: hover) { .contacts a:hover .arrow { transform: translate(2px, -2px); } }
 
@@ -171,7 +174,7 @@ if (CONFIG.avatar) document.head.appendChild(Object.assign(document.createElemen
   .slogan { display: block; width: 250px; height: auto; margin-top: 16px; }
 
   @media (prefers-reduced-motion: reduce) {
-    .hero-stars .tw { animation: none; }
+    .hero svg.twinkle { animation: none; }
   }
 </style>
 </head>
@@ -195,9 +198,8 @@ if (CONFIG.avatar) document.head.appendChild(Object.assign(document.createElemen
       <g class="hero-stars"></g>
       <use href="#orbit2" class="orbit-glow" vector-effect="non-scaling-stroke"/>
       <use href="#orbit2" class="orbit-line" stroke-opacity=".75" stroke-width="1.1" vector-effect="non-scaling-stroke"/>
-      <circle r="3.6" fill="url(#moon)"><animateMotion dur="80s" repeatCount="indefinite" begin="-15s" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#orbit2"/></animateMotion></circle>
-      <circle r="4.5" fill="url(#moon)"><animateMotion dur="80s" repeatCount="indefinite" begin="-55s" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#orbit2"/></animateMotion></circle>
     </svg>
+    <canvas class="layer moons" aria-hidden="true"></canvas>
 
     <div class="avatar"><img alt="" data-field="avatar"></div>
   </div>
@@ -339,59 +341,121 @@ if (CONFIG.avatar) document.head.appendChild(Object.assign(document.createElemen
     let seed = 19;
     const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
     let html = "", n = 0, sparkles = 0;
+    const groups = ["", "", "", ""];   // twinkling stars, in 4 groups that fade out of step
     while (n < 42) {
       const x = 4 + rnd() * 422, y = 2 + rnd() * 192;
       if (Math.hypot(x - 215, y - 98) < 96) continue;          // keep clear of the avatar
       const cyan = rnd() < 0.25, twinkle = rnd() < 0.45;
-      const cls = twinkle ? ` class="tw"` : "", delay = twinkle ? `animation-delay:${(-rnd() * 3.2).toFixed(2)}s;` : "";
+      if (twinkle) rnd();   // keep the seeded sequence, so every star stays where it was
       const fill = cyan ? "#9eeeff" : "#ffffff";
       if (sparkles < 8 && rnd() < 0.22) {
         const k = 2.5 + rnd() * 2.5, w = k * 0.22;
-        html += `<path${cls} fill="${fill}" opacity=".9" style="${delay}filter:drop-shadow(0 0 2px ${fill})" d="M${x} ${y - k}L${x + w} ${y - w}L${x + k} ${y}L${x + w} ${y + w}L${x} ${y + k}L${x - w} ${y + w}L${x - k} ${y}L${x - w} ${y - w}Z"/>`;
+        const star = `<path fill="${fill}" opacity=".9" style="filter:drop-shadow(0 0 2px ${fill})" d="M${x} ${y - k}L${x + w} ${y - w}L${x + k} ${y}L${x + w} ${y + w}L${x} ${y + k}L${x - w} ${y + w}L${x - k} ${y}L${x - w} ${y - w}Z"/>`;
+        twinkle ? (groups[n % 4] += star) : (html += star);
         sparkles++;
       } else {
-        html += `<circle${cls} style="${delay}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(0.4 + rnd()).toFixed(2)}" fill="${fill}" opacity="${(0.45 + rnd() * 0.5).toFixed(2)}"/>`;
+        const star = `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(0.4 + rnd()).toFixed(2)}" fill="${fill}" opacity="${(0.45 + rnd() * 0.5).toFixed(2)}"/>`;
+        twinkle ? (groups[n % 4] += star) : (html += star);
       }
       n++;
     }
     g.innerHTML = html;
+    const moons = document.querySelector(".moons");
+    groups.forEach((stars, i) => moons.insertAdjacentHTML("beforebegin",
+      `<svg class="layer twinkle" style="animation-delay:${(-i * 0.8).toFixed(1)}s" viewBox="0 0 430 196" preserveAspectRatio="none" aria-hidden="true">${stars}</svg>`));
   }
 
-  /* Starfield */
+  /* Starfield. Light on phones: drawn at no more than 1.5x pixel density, the glow is a
+     sprite made once (not a live blur per star), and the slow twinkle is redrawn about
+     20 times a second, which looks the same as 60. */
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (reduce) document.querySelector(".orbits")?.pauseAnimations?.();
   const cv = document.getElementById("stars");
   const ctx = cv.getContext("2d");
   let stars = [], w = 0, h = 0, dpr = 1;
+  const glows = {};
+  const glowFor = (hue) => glows[hue] || (glows[hue] = (() => {
+    const g = document.createElement("canvas"), r = 16; g.width = g.height = r * 2;
+    const x = g.getContext("2d"), grd = x.createRadialGradient(r, r, 0, r, r, r);
+    grd.addColorStop(0, `rgba(${hue},.55)`); grd.addColorStop(1, `rgba(${hue},0)`);
+    x.fillStyle = grd; x.fillRect(0, 0, r * 2, r * 2); return g;
+  })());
   function build() {
-    dpr = Math.min(devicePixelRatio || 1, 2);
+    dpr = Math.min(devicePixelRatio || 1, 1.5);
     w = innerWidth; h = innerHeight;
-    cv.width = w * dpr; cv.height = h * dpr;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const n = Math.round((w * h) / 2600);
     stars = Array.from({ length: n }, () => {
       const big = Math.random() < 0.06;
+      const hue = Math.random() < 0.3 ? "150,225,255" : Math.random() < 0.05 ? "255,190,120" : "255,255,255";
       return {
         x: Math.random() * w, y: Math.random() * h,
         r: big ? 0.9 + Math.random() * 0.9 : 0.25 + Math.random() * 0.6,
-        a: 0.25 + Math.random() * 0.6,
-        hue: Math.random() < 0.3 ? "150,225,255" : Math.random() < 0.05 ? "255,190,120" : "255,255,255",
-        glow: big, tw: Math.random() * Math.PI * 2, sp: 0.4 + Math.random() * 1.2,
+        a: 0.25 + Math.random() * 0.6, hue, glow: big && glowFor(hue),
+        tw: Math.random() * Math.PI * 2, sp: 0.4 + Math.random() * 1.2,
       };
     });
   }
+  let lastPaint = -1e9;
   function draw(t) {
+    if (!reduce) requestAnimationFrame(draw);
+    if (t - lastPaint < 48) return;
+    lastPaint = t;
     ctx.clearRect(0, 0, w, h);
     for (const s of stars) {
       const a = reduce ? s.a : s.a * (0.65 + 0.35 * Math.sin(s.tw + t * 0.001 * s.sp));
-      ctx.fillStyle = `rgba(${s.hue},${a})`;
-      if (s.glow) { ctx.shadowColor = `rgba(${s.hue},${a})`; ctx.shadowBlur = 6; } else ctx.shadowBlur = 0;
+      if (s.glow) { ctx.globalAlpha = a; ctx.drawImage(s.glow, s.x - s.r * 4, s.y - s.r * 4, s.r * 8, s.r * 8); ctx.globalAlpha = 1; }
+      ctx.fillStyle = `rgba(${s.hue},${a.toFixed(2)})`;
       ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
     }
-    if (!reduce) requestAnimationFrame(draw);
+    drawMoons(reduce ? 0 : t);
   }
+
+  /* The two moons: they go round the orbit line once every 80 s at a steady speed, backwards,
+     starting 15 s and 55 s in. Points are read off the orbit path once; drawn in the
+     starfield's frame, on a canvas the size of the hero, stretched like the orbit drawing. */
+  const mcv = document.querySelector("canvas.moons"), mctx = mcv.getContext("2d");
+  // The orbit (#orbit2) is an ellipse: centre 215,100, radii 192 x 56, turned 8deg, starting at
+  // its left end. Worked out here rather than read off the path (that is slow on phones),
+  // then evened out by distance so the moons keep a steady speed, as on the path.
+  const STEPS = 720, track = [];
+  {
+    const cs = Math.cos(8 * Math.PI / 180), sn = Math.sin(8 * Math.PI / 180), N = 4096, pts = [], acc = [0];
+    for (let j = 0; j <= N; j++) {
+      const th = Math.PI + (2 * Math.PI * j) / N, ex = 192 * Math.cos(th), ey = 56 * Math.sin(th);
+      pts.push([215 + ex * cs - ey * sn, 100 + ex * sn + ey * cs]);
+      if (j) acc.push(acc[j - 1] + Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1]));
+    }
+    for (let i = 0, j = 0; i <= STEPS; i++) {
+      const want = (acc[N] * i) / STEPS;
+      while (j < N - 1 && acc[j + 1] < want) j++;
+      const f = (want - acc[j]) / (acc[j + 1] - acc[j] || 1);
+      track.push([pts[j][0] + (pts[j + 1][0] - pts[j][0]) * f, pts[j][1] + (pts[j + 1][1] - pts[j][1]) * f]);
+    }
+  }
+  const MOONS = [{ r: 3.6, start: 15 }, { r: 4.5, start: 55 }];
+  let mw = 0, mh = 0, mdpr = 1;
+  function sizeMoons() {
+    mdpr = Math.min(devicePixelRatio || 1, 2);
+    mw = mcv.clientWidth; mh = mcv.clientHeight;
+    mcv.width = Math.round(mw * mdpr); mcv.height = Math.round(mh * mdpr);
+  }
+  function drawMoons(t) {
+    mctx.setTransform(1, 0, 0, 1, 0, 0);
+    mctx.clearRect(0, 0, mcv.width, mcv.height);
+    mctx.setTransform(mdpr * mw / 430, 0, 0, mdpr * mh / 196, 0, 0);   // the orbit drawing's 430 x 196 box
+    for (const m of MOONS) {
+      const u = (1 - ((t / 1000 + m.start) % 80) / 80) * STEPS;
+      const i = Math.floor(u), f = u - i, a = track[i], b = track[Math.min(STEPS, i + 1)];
+      const x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f;
+      const gx = x - 0.3 * m.r, gy = y - 0.3 * m.r, g = mctx.createRadialGradient(gx, gy, 0, gx, gy, 1.4 * m.r);
+      g.addColorStop(0, "#f2f4f6"); g.addColorStop(0.6, "#8b949c"); g.addColorStop(1, "#2e353c");
+      mctx.fillStyle = g; mctx.beginPath(); mctx.arc(x, y, m.r, 0, Math.PI * 2); mctx.fill();
+    }
+  }
+  sizeMoons();
   build(); requestAnimationFrame(draw);
-  let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { build(); if (reduce) draw(0); }, 150); });
+  let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { build(); sizeMoons(); lastPaint = -1e9; if (reduce) draw(performance.now()); }, 150); });
 })();
 </script>
 </body>

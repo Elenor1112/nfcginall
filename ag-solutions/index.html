@@ -320,9 +320,9 @@ if (CONFIG.avatar) document.head.appendChild(Object.assign(document.createElemen
   const ctx = cv.getContext("2d");
   let edges = [], w = 0, h = 0;
   function build() {
-    const dpr = Math.min(devicePixelRatio || 1, 2);
+    const dpr = Math.min(devicePixelRatio || 1, 1.5);   // sharper is invisible on thin lines, and costs phones
     w = innerWidth; h = innerHeight;
-    cv.width = w * dpr; cv.height = h * dpr;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     let seed = 7;
     const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
@@ -339,7 +339,12 @@ if (CONFIG.avatar) document.head.appendChild(Object.assign(document.createElemen
       if (i + 1 < cols && j + 1 < rows) rnd() < 0.5 ? add(at(i, j), at(i + 1, j + 1)) : add(at(i + 1, j), at(i, j + 1));
     }
   }
+  // The light drifts over about a minute, so ~15 redraws a second look the same as 60
+  let lastPaint = -1e9;
   function draw(t) {
+    if (!reduce) requestAnimationFrame(draw);
+    if (t - lastPaint < 64) return;
+    lastPaint = t;
     ctx.clearRect(0, 0, w, h);
     const lx = w * (0.5 + 0.45 * Math.sin(t * 0.00011)), ly = h * (0.4 + 0.35 * Math.cos(t * 0.00007));
     const reach = Math.max(w, h) * 0.55;
@@ -351,10 +356,9 @@ if (CONFIG.avatar) document.head.appendChild(Object.assign(document.createElemen
       ctx.strokeStyle = `rgba(214,176,98,${Math.min(a, 0.85).toFixed(3)})`;
       ctx.beginPath(); ctx.moveTo(e.a[0], e.a[1]); ctx.lineTo(e.b[0], e.b[1]); ctx.stroke();
     }
-    if (!reduce) requestAnimationFrame(draw);
   }
   build(); requestAnimationFrame(draw);
-  let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { build(); if (reduce) draw(0); }, 150); });
+  let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { build(); lastPaint = -1e9; if (reduce) draw(performance.now()); }, 150); });
 })();
 </script>
 </body>

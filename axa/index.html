@@ -13,7 +13,11 @@ if (location.protocol !== "file:") document.write('<base href="/axa/">');
 <meta name="description" content="AXA digital business card.">
 <link rel="icon" type="image/svg+xml" href="assets/axa-logo.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<script src="people.js"></script>
+<script>
+/* Written, not a plain tag: the browser's look-ahead would fetch a plain tag before the
+   <base> above applies, and at /AXA/... that asks for /AXA/people.js, which isn't there. */
+document.write('<script src="people.js"><\/script>');
+</script>
 <script>
 /* Pick the person from the URL: /AXA/hasnaa  (or ?p=hasnaa when previewing locally).
    Done here, before the body is drawn, so another person's details never flash. */
@@ -21,7 +25,8 @@ const SLUG = (new URLSearchParams(location.search).get("p")
   || location.pathname.split("/").filter(Boolean).pop() || "").toLowerCase();
 const CONFIG = PEOPLE[SLUG] || PEOPLE[DEFAULT_PERSON];
 /* The logo intro plays once per visit; reduced motion skips it */
-const PLAY_INTRO = !matchMedia("(prefers-reduced-motion: reduce)").matches && !sessionStorage.getItem("axa-intro");
+let PLAY_INTRO = false;   /* storage can be blocked (e.g. Safari with all cookies blocked): then just skip the intro */
+try { PLAY_INTRO = !matchMedia("(prefers-reduced-motion: reduce)").matches && !sessionStorage.getItem("axa-intro"); } catch {}
 document.documentElement.classList.add(PLAY_INTRO ? "intro-on" : "intro-off");
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -380,7 +385,7 @@ document.documentElement.classList.add(PLAY_INTRO ? "intro-on" : "intro-off");
 (() => {
   const C = { ...CONFIG };
   C.org = C.org || "AXA";
-  if (PLAY_INTRO) sessionStorage.setItem("axa-intro", "1");
+  if (PLAY_INTRO) try { sessionStorage.setItem("axa-intro", "1"); } catch {}
 
   /* Fill in the person; anything left empty is removed */
   document.querySelectorAll("[data-field]").forEach((el) => {
@@ -540,7 +545,8 @@ document.documentElement.classList.add(PLAY_INTRO ? "intro-on" : "intro-off");
     if (!drag || e.pointerId !== drag.id) return;
     slider.classList.remove("dragging");
     const moved = drag.moved; drag = null;
-    if (pos > maxX() * .8 || !moved) complete(); else place(0, true);
+    // a cancelled touch (the system took it) never saves; a tap or a full slide does
+    if (e.type !== "pointercancel" && (pos > maxX() * .8 || !moved)) complete(); else place(0, true);
     justDragged = true; setTimeout(() => (justDragged = false), 50);
   };
   handle.addEventListener("pointerup", release);

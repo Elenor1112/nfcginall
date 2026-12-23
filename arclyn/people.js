@@ -15,6 +15,8 @@ window.PEOPLE = {
     photo: "assets/yasser.webp",               // square image
     phone: "",                                 // PLACEHOLDER: e.g. "+201001234567"
     whatsapp: "",                              // PLACEHOLDER: usually the same number
+    email: "yasser@arclyndev.com",
+    website: "https://arclyndev.com/",         // not www.: that address has a broken certificate (Dec 2026)
     linkedin: "",                              // PLACEHOLDER: full https://www.linkedin.com/in/... link
   },
 };
