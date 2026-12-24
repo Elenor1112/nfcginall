@@ -33,8 +33,8 @@ document.documentElement.classList.add(PLAY_INTRO ? "intro-on" : "intro-off");
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,700&display=swap" rel="stylesheet">
 <style>
-  /* The page is built like the AXA logo: a blue field, the red slash coming down
-     from the top-right corner, white letters at the bottom-left. */
+  /* The page is built like the AXA logo: a blue field with white letters at the
+     bottom-left. The red slash appears only inside the logo itself (client request). */
   :root {
     --axa-blue: #00008f;
     --axa-blue-deep: #00006b;
@@ -102,7 +102,6 @@ document.documentElement.classList.add(PLAY_INTRO ? "intro-on" : "intro-off");
     color: rgba(255, 255, 255, .06);
     transition: transform .4s var(--ease);
   }
-  .hero .slash { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
   .topbar { display: flex; align-items: center; justify-content: space-between; }
   .topbar .logo { width: 46px; height: 46px; outline: 2px solid #fff; outline-offset: 0; }
 
@@ -114,12 +113,11 @@ document.documentElement.classList.add(PLAY_INTRO ? "intro-on" : "intro-off");
   .name .ln { display: block; overflow: hidden; padding-bottom: .06em; margin-bottom: -.06em; }
   .name .ln > span { display: inline-block; white-space: nowrap; }
   .title {
-    display: flex; align-items: center; gap: 12px; margin-top: 18px;
+    margin-top: 18px;
     font-size: 14px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase;
     color: rgba(255, 255, 255, .82);
   }
-  .title::before { content: ""; flex: none; width: 22px; height: 3px; background: var(--red); rotate: -54deg; }
-  .org { margin-top: 6px; padding-left: 34px; font-size: 15px; color: rgba(255, 255, 255, .6); }
+  .org { margin-top: 6px; font-size: 15px; color: rgba(255, 255, 255, .6); }
 
   /* ── Sheet: white, slides up over the blue ───────────────── */
   .sheet {
@@ -145,9 +143,6 @@ document.documentElement.classList.add(PLAY_INTRO ? "intro-on" : "intro-off");
   .tile .go { position: absolute; right: 14px; top: 14px; width: 20px; height: 20px; opacity: .7; transition: transform .25s var(--ease); }
   @media (hover: hover) { .tile:hover { box-shadow: 0 10px 26px rgba(0, 0, 80, .16); } .tile:hover .go { transform: translate(2px, -2px); } }
   .t-call { background: var(--axa-blue); color: #fff; }
-  .t-call::after {                /* a mini slash in the corner */
-    content: ""; position: absolute; right: -14px; bottom: 26px; width: 70px; height: 4px; background: var(--red); rotate: -54deg;
-  }
   .t-wa { background: #fff; color: var(--axa-blue); box-shadow: inset 0 0 0 1.5px var(--rule); }
   .t-mail { grid-column: span 2; min-height: 0; flex-direction: row; align-items: center; gap: 14px; background: var(--mist); color: var(--axa-blue); }
   .t-mail .ic { flex: none; }
@@ -166,7 +161,7 @@ document.documentElement.classList.add(PLAY_INTRO ? "intro-on" : "intro-off");
   .t-map .label small { font-size: 14px; opacity: .8; }
   .t-map .go { color: var(--axa-blue); opacity: 1; background: #fff; border-radius: 4px; padding: 3px; width: 26px; height: 26px; right: 10px; top: 10px; box-shadow: 0 2px 8px rgba(0, 0, 60, .15); }
 
-  /* ── Slide the slash to save ─────────────────────────────── */
+  /* ── Slide to save ───────────────────────────────────────── */
   .slider {
     position: relative; overflow: hidden;
     height: 66px; margin-top: 18px; padding: 5px;
@@ -190,11 +185,11 @@ document.documentElement.classList.add(PLAY_INTRO ? "intro-on" : "intro-off");
   .handle {
     position: relative; z-index: 1;
     display: grid; place-items: center; width: 56px; height: 56px;
-    background: #fff; border-radius: 5px;
+    background: #fff; color: var(--axa-blue); border-radius: 5px;
     box-shadow: 0 4px 14px rgba(0, 0, 30, .35);
     touch-action: none; cursor: grab;
   }
-  .handle svg { width: 30px; height: 30px; }
+  .handle svg { width: 26px; height: 26px; }
   .slider.dragging .handle { cursor: grabbing; }
   .slider.done .hint { opacity: 0; }
   .slider.done .done-msg { opacity: 1; transition: opacity .3s .1s ease; }
@@ -212,10 +207,9 @@ document.documentElement.classList.add(PLAY_INTRO ? "intro-on" : "intro-off");
   @media (hover: hover) { .share:hover { border-color: var(--axa-blue); } }
 
   .foot {
-    display: flex; align-items: center; justify-content: space-between;
+    display: flex; align-items: center; justify-content: flex-end;
     margin: 30px -18px 0; padding: 18px 22px max(18px, env(safe-area-inset-bottom));
     border-top: 3px solid var(--red);
-    font-size: 13px; font-weight: 700; letter-spacing: .3em; text-transform: uppercase; color: var(--axa-blue);
   }
   .foot .logo { width: 40px; height: 40px; }
 
@@ -249,8 +243,6 @@ document.documentElement.classList.add(PLAY_INTRO ? "intro-on" : "intro-off");
     .ready .title { animation: track 1.1s calc(var(--t0) + .35s) var(--ease) backwards; }
     .ready .org { animation: fade .8s calc(var(--t0) + .5s) var(--ease) backwards; }
     .ready .hero .wm { animation: drift 1.6s var(--t0) var(--ease) backwards; }
-    .ready .slash .bar { animation: slash-in .9s calc(var(--t0) - .1s) var(--ease) backwards; }
-    .ready .slash .sheen { animation: sheen 4.5s calc(var(--t0) + 1.4s) ease-in-out infinite; }
     .ready .sheet { animation: sheet 1.1s calc(var(--t0) + .15s) var(--ease) backwards; }
     .ready .tile { animation: up .8s var(--ease) backwards; animation-delay: calc(var(--t0) + .45s + var(--i, 0) * .07s); }
     .ready .slider, .ready .share { animation: up .8s calc(var(--t0) + .8s) var(--ease) backwards; }
@@ -262,8 +254,6 @@ document.documentElement.classList.add(PLAY_INTRO ? "intro-on" : "intro-off");
   @keyframes rise { from { transform: translateY(105%); } }
   @keyframes track { from { opacity: 0; letter-spacing: .5em; } }
   @keyframes drift { from { opacity: 0; transform: translateX(12%); } }
-  @keyframes slash-in { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
-  @keyframes sheen { 0% { transform: translate(0, 0); opacity: 0; } 10% { opacity: 1; } 45%, 100% { transform: translate(var(--sx), var(--sy)); opacity: 0; } }
   @keyframes sheet { from { transform: translateY(60vh); } }
   @keyframes up { from { opacity: 0; transform: translateY(18px); } }
   @keyframes shimmer { from { background-position: 100% 0; } to { background-position: -150% 0; } }
@@ -296,12 +286,6 @@ document.documentElement.classList.add(PLAY_INTRO ? "intro-on" : "intro-off");
 <div class="app">
   <header class="hero">
     <svg class="wm" viewBox="0 50 84 42" aria-hidden="true"><use href="#axa-letters" fill="currentColor"/></svg>
-    <svg class="slash" aria-hidden="true">
-      <defs><linearGradient id="sheen-g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-        <clipPath id="slash-clip"><polygon class="shape"/></clipPath></defs>
-      <polygon class="bar shape" fill="#ff1721"/>
-      <g clip-path="url(#slash-clip)"><rect class="sheen" width="60" height="12" fill="url(#sheen-g)"/></g>
-    </svg>
 
     <div class="topbar">
       <svg class="logo" viewBox="0 0 100 100" role="img" aria-label="AXA"><use href="#axa-logo"/></svg>
@@ -363,7 +347,7 @@ document.documentElement.classList.add(PLAY_INTRO ? "intro-on" : "intro-off");
       <span class="hint">Slide to save contact</span>
       <span class="done-msg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg>Contact saved</span>
       <span class="handle" aria-hidden="true">
-        <svg viewBox="0 0 30 30"><path d="M25 2h-4.6L5 26h4.6z" fill="#ff1721"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </span>
     </div>
 
@@ -373,7 +357,6 @@ document.documentElement.classList.add(PLAY_INTRO ? "intro-on" : "intro-off");
     </button>
 
     <footer class="foot">
-      <span data-field="org"></span>
       <svg class="logo" viewBox="0 0 100 100" role="img" aria-label="AXA"><use href="#axa-logo"/></svg>
     </footer>
   </main>
@@ -428,30 +411,13 @@ document.documentElement.classList.add(PLAY_INTRO ? "intro-on" : "intro-off");
     if (widest > room) nameEl.style.fontSize = `${Math.floor(parseFloat(getComputedStyle(nameEl).fontSize) * room / widest)}px`;
   };
 
-  /* The hero's red slash: from the top-right corner down to just above the name,
-     at the logo's angle, cut flat at the bottom like the logo's */
-  const hero = document.querySelector(".hero"), svg = hero.querySelector(".slash");
-  const TAN = Math.tan(54 * Math.PI / 180);
-  function drawSlash() {
-    const W = hero.clientWidth, H = hero.clientHeight;
-    const end = document.querySelector(".who").offsetTop - 16;     // stop just above the name
-    const t = Math.max(12, W * .045);                                // thickness, as in the logo
-    const x0 = W - t * .2, run = end / TAN;
-    const pts = `${x0 - t},0 ${x0 + t * .2},0 ${x0 + t * .2 - run},${end} ${x0 - t - run},${end}`;
-    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-    svg.querySelectorAll(".shape").forEach((p) => p.setAttribute("points", pts));
-    const sheen = svg.querySelector(".sheen");
-    sheen.setAttribute("x", x0 - 40); sheen.setAttribute("y", -6);
-    sheen.style.setProperty("--sx", `${-run}px`); sheen.style.setProperty("--sy", `${end}px`);
-  }
-  const layout = () => { fitName(); drawSlash(); };
-  layout(); document.fonts.ready.then(layout);
-  addEventListener("resize", layout);
+  fitName(); document.fonts.ready.then(fitName);
+  addEventListener("resize", fitName);
 
   document.documentElement.classList.add("ready");
 
   /* The faint letters follow the pointer / the phone's tilt (Android) a little */
-  const wm = hero.querySelector(".wm");
+  const hero = document.querySelector(".hero"), wm = hero.querySelector(".wm");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!reduce) {
     hero.addEventListener("pointermove", (e) => {
@@ -508,7 +474,7 @@ document.documentElement.classList.add(PLAY_INTRO ? "intro-on" : "intro-off");
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
 
-  /* Slide the slash to save. A plain tap (or Enter) on the bar saves too. */
+  /* Slide to save. A plain tap (or Enter) on the bar saves too. */
   const slider = document.querySelector(".slider"), handle = slider.querySelector(".handle");
   const fill = slider.querySelector(".fill"), hint = slider.querySelector(".hint");
   let drag = null, pos = 0, done = false, justDragged = false;
