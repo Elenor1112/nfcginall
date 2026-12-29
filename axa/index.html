@@ -103,7 +103,7 @@ document.documentElement.classList.add(PLAY_INTRO ? "intro-on" : "intro-off");
     transition: transform .4s var(--ease);
   }
   .topbar { display: flex; align-items: center; justify-content: space-between; }
-  .topbar .logo { width: 46px; height: 46px; outline: 2px solid #fff; outline-offset: 0; }
+  .topbar .logo { display: block; width: 50px; height: 50px; }   /* the "open" white logo: no blue fill, the hero shows through */
 
   .who { margin-top: auto; }
   .name {
@@ -294,7 +294,8 @@ document.documentElement.classList.add(PLAY_INTRO ? "intro-on" : "intro-off");
     <svg class="wm" viewBox="0 50 84 42" aria-hidden="true"><use href="#axa-letters" fill="currentColor"/></svg>
 
     <div class="topbar">
-      <svg class="logo" viewBox="0 0 100 100" role="img" aria-label="AXA"><use href="#axa-logo"/></svg>
+      <!-- Written for the same reason as people.js above: a plain tag would first be asked for at /AXA/assets/ -->
+      <script>document.write('<img class="logo" src="assets/axa_logo_open_white_rgb.png" width="50" height="50" alt="AXA">');</script>
     </div>
 
     <div class="who">
