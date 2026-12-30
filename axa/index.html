@@ -11,6 +11,7 @@ if (location.protocol !== "file:") document.write('<base href="/axa/">');
 <meta name="theme-color" content="#00008f">
 <title>AXA</title>
 <meta name="description" content="AXA digital business card.">
+<meta name="robots" content="noindex, nofollow">
 <link rel="icon" type="image/svg+xml" href="assets/axa-logo.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <script>
@@ -20,10 +21,19 @@ document.write('<script src="people.js"><\/script>');
 </script>
 <script>
 /* Pick the person from the URL: /AXA/hasnaa  (or ?p=hasnaa when previewing locally).
-   Done here, before the body is drawn, so another person's details never flash. */
-const SLUG = (new URLSearchParams(location.search).get("p")
+   Done here, before the body is drawn, so another person's details never flash.
+   People who aren't in people.js have their own file, people/<slug>.js. Those files are
+   confidential: they are only on the server, not in this repo (see README). */
+let SLUG = (new URLSearchParams(location.search).get("p")
   || location.pathname.split("/").filter(Boolean).pop() || "").toLowerCase();
-const CONFIG = PEOPLE[SLUG] || PEOPLE[DEFAULT_PERSON];
+if (["", "axa", "index.html"].includes(SLUG)) SLUG = DEFAULT_PERSON;   /* the bare /AXA */
+const isListed = () => Object.prototype.hasOwnProperty.call(PEOPLE, SLUG);
+if (!isListed() && /^[a-z0-9-]+$/.test(SLUG)) document.write(`<script src="people/${SLUG}.js"><\/script>`);
+</script>
+<script>
+/* An unknown link says so: it must never show somebody else's card */
+const FOUND = isListed();
+const CONFIG = FOUND ? PEOPLE[SLUG] : { name: "Card not found", title: "Please check the link" };
 /* The logo intro plays once per visit; reduced motion skips it */
 let PLAY_INTRO = false;   /* storage can be blocked (e.g. Safari with all cookies blocked): then just skip the intro */
 try { PLAY_INTRO = !matchMedia("(prefers-reduced-motion: reduce)").matches && !sessionStorage.getItem("axa-intro"); } catch {}
@@ -97,6 +107,7 @@ document.documentElement.classList.add(PLAY_INTRO ? "intro-on" : "intro-off");
     background: radial-gradient(120% 80% at 0% 100%, #0d0da6, var(--axa-blue) 55%, var(--axa-blue-deep));
     color: #fff;
   }
+  .missing .hero { min-height: 100svh; }          /* "Card not found": just the blue page */
   .hero .wm {                     /* the logo's letters, huge and faint */
     position: absolute; z-index: -2; right: -38%; bottom: -12%; width: 150%;
     color: rgba(255, 255, 255, .06);
@@ -234,7 +245,7 @@ document.documentElement.classList.add(PLAY_INTRO ? "intro-on" : "intro-off");
       padding: 40px 0;
     }
     .app { min-height: 0; border-radius: 22px; overflow: hidden; box-shadow: 0 40px 90px rgba(0, 0, 30, .6); }
-    .hero { min-height: 470px; }
+    .hero, .missing .hero { min-height: 470px; }
   }
 
   /* ── Motion ───────────────────────────────────────────── */
@@ -383,12 +394,15 @@ document.documentElement.classList.add(PLAY_INTRO ? "intro-on" : "intro-off");
     if (!v) { el.remove(); return; }
     if (key === "name") {                 // one line per word, each rises into view
       el.setAttribute("aria-label", v);
-      const words = v.trim().split(/\s+/), art = words.map((w) => document.getElementById(`name-${w}`));
+      // the outlines come with the person (nameArt) or, for people.js, from the paths above
+      const words = C.nameArt ? C.nameArt.map((a) => a.text) : v.trim().split(/\s+/);
+      const art = C.nameArt || words.map((w) => document.getElementById(`name-${w}`));
       words.forEach((word, i) => {
         const ln = Object.assign(document.createElement("span"), { className: "ln" });
         ln.setAttribute("aria-hidden", "true");
         const inner = document.createElement("span");
-        if (art.every(Boolean)) inner.innerHTML = `<svg viewBox="0 -840 ${art[i].dataset.w} 980"><use href="#${art[i].id}"/></svg>`;
+        if (C.nameArt) inner.innerHTML = `<svg viewBox="0 -840 ${art[i].w} 980"><path d="${art[i].d}"/></svg>`;
+        else if (art.every(Boolean)) inner.innerHTML = `<svg viewBox="0 -840 ${art[i].dataset.w} 980"><use href="#${art[i].id}"/></svg>`;
         else inner.textContent = word;
         ln.append(inner);
         ln.style.setProperty("--i", i);
@@ -410,8 +424,9 @@ document.documentElement.classList.add(PLAY_INTRO ? "intro-on" : "intro-off");
   // Without WhatsApp, the Call tile takes the full row
   if (!C.whatsapp) document.querySelector(".t-call")?.style.setProperty("grid-column", "span 2");
   document.querySelectorAll(".tile").forEach((t, i) => t.style.setProperty("--i", i));
+  if (!FOUND) { document.querySelector(".sheet").remove(); document.querySelector(".app").classList.add("missing"); }
   document.title = `${C.name} · ${C.org}`;
-  document.querySelector('meta[name="description"]').content = `${C.name}${C.title ? ", " + C.title : ""} at ${C.org}.`;
+  document.querySelector('meta[name="description"]').content = FOUND ? `${C.name}${C.title ? ", " + C.title : ""} at ${C.org}.` : "AXA digital business card.";
 
   /* Long names: shrink so the longest word fits the hero */
   const nameEl = document.querySelector(".name");
@@ -460,15 +475,18 @@ document.documentElement.classList.add(PLAY_INTRO ? "intro-on" : "intro-off");
     try { await navigator.clipboard.writeText(url); toast("Link copied"); } catch { toast(url); }
   }));
 
+  if (!FOUND) return;   // nothing to save
+
   /* Save contact: a vCard 3.0 file (the version both iOS and Android read fully) */
   const esc = (s) => String(s).replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/([,;])/g, "\\$1");
   const fold = (line) => line.length <= 75 ? line : line.match(/.{1,74}/g).join("\r\n ");
   function vcard() {
     const parts = (C.name || "").trim().split(/\s+/);
-    const last = parts.length > 1 ? parts.pop() : "";
-    const lines = ["BEGIN:VCARD", "VERSION:3.0", `N:${esc(last)};${esc(parts.join(" "))};;;`, `FN:${esc(C.name || "")}`, `ORG:${esc(C.org)}`];
+    const last = C.last || (parts.length > 1 ? parts.pop() : "");      // C.last keeps "El ..." surnames together
+    const first = C.last ? C.first : parts.join(" ");
+    const lines = ["BEGIN:VCARD", "VERSION:3.0", `N:${esc(last)};${esc(first)};;;`, `FN:${esc(C.name || "")}`, `ORG:${esc(C.org)}`];
     if (C.title) lines.push(`TITLE:${esc(C.title)}`);
-    if (C.phone) lines.push(`TEL;TYPE=CELL,VOICE:${C.phone.replace(/[^\d+]/g, "")}`);
+    if (C.phone) lines.push(`TEL;TYPE=${/^\+201/.test(C.phone) ? "CELL" : "WORK"},VOICE:${C.phone.replace(/[^\d+]/g, "")}`);
     if (C.whatsapp && C.whatsapp.replace(/\D/g, "") !== (C.phone || "").replace(/\D/g, ""))
       lines.push(`item9.TEL:${C.whatsapp.replace(/[^\d+]/g, "")}`, "item9.X-ABLabel:WhatsApp");
     if (C.email) lines.push(`EMAIL;TYPE=INTERNET,WORK:${C.email}`);
@@ -503,7 +521,7 @@ document.documentElement.classList.add(PLAY_INTRO ? "intro-on" : "intro-off");
     done = true; slider.classList.add("done", "used");
     place(maxX(), true);
     download();
-    toast(`Open the file to add ${(C.name || "").split(" ")[0]} to your contacts`);
+    toast(`Open the file to add ${C.first || (C.name || "").split(" ")[0]} to your contacts`);
     setTimeout(() => { done = false; slider.classList.remove("done"); place(0, true); }, 4200);
   }
   handle.addEventListener("pointerdown", (e) => {

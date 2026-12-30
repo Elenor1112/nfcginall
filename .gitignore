@@ -1,0 +1,5 @@
+# AXA employee data is confidential and this repo is public: it stays on the PC and
+# goes to the server over SSH, never through git (see "AXA cards" in README.md)
+axa/*.xlsx
+axa/private/
+axa/people/
